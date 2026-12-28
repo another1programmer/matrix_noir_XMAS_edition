@@ -1,0 +1,3845 @@
+<!doctype html>
+<html lang="ru">
+<head>
+   <base href="./">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matrix Cat: Office Noir — Prototype</title>
+   <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+
+<div id="disclaimer" class="disclaimer" style="display:none;">
+    <div class="disclaimer-content">
+        <div id="disclaimerText" class="disclaimer-text"></div>
+     
+<button id="disclaimerBtn" class="disclaimer-btn">Ознакомлен</button>
+
+    </div>
+</div>
+
+
+
+
+<div id="doorLock" class="door-lock" style="display:none;">
+  <div class="lock-overlay"></div>
+  <div class="lock-container">
+    <h2>Дверь заблокирована</h2>
+    <p class="lock-hint">Зажмите три цифры одновременно</p>
+    <div class="lock-buttons">
+      <button class="lock-btn" data-digit="1">1</button>
+      <button class="lock-btn" data-digit="2">2</button>
+      <button class="lock-btn" data-digit="3">3</button>
+      <button class="lock-btn" data-digit="4">4</button>
+      <button class="lock-btn" data-digit="5">5</button>
+      <button class="lock-btn" data-digit="6">6</button>
+      <button class="lock-btn" data-digit="7">7</button>
+      <button class="lock-btn" data-digit="8">8</button>
+      <button class="lock-btn" data-digit="9">9</button>
+      <button class="lock-btn" data-digit="0">0</button>
+    </div>
+    <p class="lock-status"></p>
+  </div>
+</div>
+
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+  <style>
+
+.ep-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+.ep-tile {
+  aspect-ratio: 1/1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(10, 30, 60, .35);
+  border: 2px solid #ffd93b;
+  border-radius: 10px;
+  color: #ffd93b;
+  cursor: pointer;
+  transition: all .2s;
+}
+.ep-tile:hover {
+  background: #ffd93b;
+  color: #0a0a0a;
+  transform: translateY(-2px);
+}
+.ep-num { font-size: 32px; font-weight: 700; }
+.ep-name { font-size: 12px; text-transform: uppercase; }
+@media (max-width: 520px) {
+  .ep-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.transition-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10000; 
+  transition: opacity 1s ease-in-out;
+}
+
+.transition-overlay.active {
+  opacity: 1;
+  pointer-events: all; 
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+  20%, 40%, 60%, 80% { transform: translateX(8px); }
+}
+
+
+
+.door-lock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+}
+
+.lock-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(8px);
+}
+
+
+.lock-container {
+  position: relative;
+  background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+  border: 3px solid var(--accent);
+  border-radius: 20px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 0 50px rgba(255, 217, 59, 0.4);
+  max-width: 500px;
+}
+
+.lock-container h2 {
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-size: 28px;
+}
+
+.lock-hint {
+  color: #999;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+
+
+.lock-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.lock-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #4a4a4a, #2a2a2a);
+  border: 2px solid #555;
+  color: #fff;
+  font-size: 24px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 
+    0 4px 8px rgba(0, 0, 0, 0.5),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.3);
+  user-select: none;
+}
+
+
+.lock-btn:hover {
+  background: linear-gradient(145deg, #5a5a5a, #3a3a3a);
+  border-color: var(--accent);
+  box-shadow: 
+    0 0 20px rgba(255, 217, 59, 0.5),
+    0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+
+.lock-btn.pressed {
+  background: linear-gradient(145deg, #ffd93b, #f0c020);
+  color: #000;
+  border-color: #ffd93b;
+  transform: translateY(4px);
+  box-shadow: 
+    0 0 30px rgba(255, 217, 59, 0.8),
+    inset 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+
+.lock-status {
+  color: var(--accent);
+  font-size: 16px;
+  min-height: 24px;
+}
+  
+
+.minigame-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    backdrop-filter: blur(5px);
+}
+
+.safeCrack-window {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    border: 3px solid var(--accent);
+    border-radius: 12px;
+    padding: 40px;
+    max-width: 600px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 217, 59, 0.2);
+    text-align: center;
+}
+
+.safeCrack-window h2 {
+    font-family: var(--font);
+    font-size: 28px;
+    color: var(--accent);
+    margin: 0 0 40px 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+
+.combination-container {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+
+.disk-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+
+.disk-arrow {
+    width: 60px;
+    height: 40px;
+    background: rgba(255, 217, 59, 0.1);
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: Arial, sans-serif;
+}
+
+.disk-arrow:hover {
+    background: var(--accent);
+    color: #0a0a0a;
+    transform: scale(1.1);
+    box-shadow: 0 4px 15px rgba(255, 217, 59, 0.4);
+}
+
+.disk-arrow:active {
+    transform: scale(0.95);
+}
+
+
+.digit-display {
+    width: 80px;
+    height: 100px;
+    background: #0a0a0a;
+    border: 3px solid rgba(255, 217, 59, 0.3);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier New', monospace;
+    font-size: 52px;
+    font-weight: 700;
+    color: rgba(255, 217, 59, 0.6);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    user-select: none;
+}
+
+.digit-display:hover {
+    border-color: rgba(255, 217, 59, 0.6);
+}
+
+
+.digit-display.active {
+    border-color: #fff;
+    color: var(--accent);
+    box-shadow: 0 0 25px rgba(255, 217, 59, 0.8), inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 0 15px rgba(255, 217, 59, 0.6);
+}
+
+
+.instruction {
+    font-family: var(--font);
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 30px;
+    padding: 15px;
+    background: rgba(255, 217, 59, 0.05);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 217, 59, 0.2);
+}
+
+.instruction strong {
+    color: var(--accent);
+}
+
+
+.safeCrack-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.safeCrack-buttons button {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 600;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #0a0a0a;
+    box-shadow: 0 4px 15px rgba(255, 217, 59, 0.4);
+}
+
+.btn-primary:hover {
+    background: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 217, 59, 0.6);
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 217, 59, 0.1);
+    transform: translateY(-2px);
+}
+
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.shake {
+    animation: shake 0.4s ease;
+}
+
+
+
+    .model-viewer {
+  position: fixed;
+  inset: 0;
+  background-image: url('assets/img/background2.png'); 
+  background-size: cover; 
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+}
+
+.model-viewer.open {
+  display: flex;
+}
+
+.model-canvas {
+  width: 80vw;
+  max-width: 900px;
+  height: 65vh;
+  border: 2px solid var(--neon);
+  border-radius: 16px;
+  background: 
+    linear-gradient(rgba(20, 20, 20, 0.7), rgba(10, 10, 10, 0.9)),
+    url('assets/img/pattern3.png') center/cover; 
+  box-shadow: 0 0 40px rgba(255, 217, 59, 0.3);
+}
+
+.model-info {
+  margin-top: 20px;
+  text-align: center;
+  max-width: 600px;
+  
+  
+  background: rgba(50, 50, 40, 0.85); 
+  padding: 12px 20px;
+  border-radius: 12px;
+  backdrop-filter: blur(10px); 
+}
+
+
+.model-info h2 {
+  color: var(--neon);
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+
+.model-info p {
+  color: #ffd93b; 
+  line-height: 1.5;
+}
+
+.model-close {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  padding: 14px 24px;
+  background: var(--panel);
+  border: 2px solid var(--neon);
+  border-radius: 10px;
+  color: var(--neon);
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  z-index: 101;
+}
+
+.model-close:hover {
+  background: var(--neon);
+  color: #000;
+  box-shadow: 0 0 20px var(--ring);
+}
+
+.model-hint {
+  margin-top: 15px;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+    :root{
+      --bg:#0b0b0d; --panel:#141418; --panel-2:#1b1b22; --text:#e7e7e7; --neon:#ffd93b; --muted:#8b8b95;
+      --ring: rgba(255, 217, 59, .35);
+    }
+    html,body{height:100%;}
+    body{margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text);}
+    .game-root{position:relative; width:100%; height:100vh; overflow:hidden;}
+   
+
+
+
+.scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+
+.bg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: #000 center/contain no-repeat;
+    background-size: contain;
+    background-position: center;
+}
+
+.bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60% 60% at 50% 42%, transparent, rgba(0,0,0,.55));
+    pointer-events: none;
+}
+
+
+.obj {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    
+   
+    pointer-events: none;
+    
+    display: inline-block;
+    width: fit-content;
+    height: fit-content;
+    padding: 0;
+    margin: 0;
+    line-height: 0;
+}
+
+.obj img {
+    max-width: 8vw;
+    min-width: 40px;
+    width: auto;
+    height: auto;
+    display: block;
+    image-rendering: auto;
+    
+    
+    pointer-events: auto;
+    cursor: pointer;
+    
+    filter: drop-shadow(0 0 0 rgba(255,217,59,0));
+    transition: filter .15s ease;
+}
+
+.obj img:hover {
+    filter: drop-shadow(0 0 8px rgba(255,217,59,.7)) drop-shadow(0 0 16px rgba(255,217,59,.3));
+}
+
+
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+  20%, 40%, 60%, 80% { transform: translateX(8px); }
+}
+
+
+
+    .main-menu{position:absolute; inset:0; display:grid; place-items:center; background:#000 url('assets/img/menu.jpeg') center/cover no-repeat; z-index:50}
+    .menu-card{background:rgba(20,20,24,.35); padding:14px 18px; border-radius:14px; width:min(520px, 92vw); box-shadow:0 12px 30px rgba(0,0,0,.45); backdrop-filter: blur(2px);}
+    .menu-card h1{margin:0 0 6px; font-weight:750; letter-spacing:.5px}
+    .menu-card p{margin:2px 0 12px; color:var(--text)}
+    .menu-grid{display:grid; gap:8px}
+    .menu-card a {
+  color: #ffd93b;
+  text-decoration: none;
+  transition: 0.2s;
+}
+
+.menu-card a:hover {
+  color: #fff;
+  text-shadow: 0 0 8px rgba(255,217,59,0.6);
+}
+
+    .btn{appearance:none; border:0; border-radius:12px; padding:12px 14px; background:rgba(27,27,34,.55); color:var(--text); cursor:pointer; transition:.15s}
+    .btn:hover{outline:2px solid var(--ring); background:rgba(27,27,34,.7)}
+    .row{display:flex; gap:8px}
+    input[type=text], select{width:100%; background:#101015; color:var(--text); border:1px solid #2a2a33; border-radius:10px; padding:10px 12px; box-sizing: border-box;}
+    .hint{font-size:12px; color:#a1a1aa}
+    .hud{position:absolute; top:16px; right:16px; display:flex; gap:10px; align-items:center; z-index:30}
+  .icon-btn {
+  background: rgba(20,20,24,.65);
+  border: 1px solid #2a2a33;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  opacity: .9;
+  transform: scale(1.3);
+  
+  color: #ffd93b;
+  filter: brightness(1.2);
+}
+
+.icon-btn:hover {
+  outline: 2px solid var(--ring);
+  filter: brightness(1.5);
+}
+
+
+    .inventory {
+  position: absolute; 
+  top: 16px; 
+  left: 16px; 
+  background: #2a1f14 url('assets/img/diplomat_leather.jpg') center/cover no-repeat; 
+  border: 4px solid #3b2a1a; 
+  border-radius: 16px; 
+  width: 480px;  
+  max-height: 85vh; 
+  z-index: 25; 
+  box-shadow: inset 0 0 40px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.5); 
+  display: none;
+  overflow: hidden;  
+}
+
+.inventory.open {
+  display: block;
+}
+
+.inventory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px;
+  border-bottom: 1px solid rgba(255, 217, 59, 0.2);
+  gap: 10px;
+}
+
+.inventory-header strong {
+  font-size: 18px;
+  color: var(--neon);
+}
+
+.inventory-header .hint {
+  font-size: 10px;
+  color: #888;
+  font-style: italic;
+  flex: 1; 
+}
+
+.inventory-header .points {
+  color: #ffd93b;
+  font-weight: bold;
+  font-size: 16px;
+  text-shadow: 0 0 10px rgba(255, 217, 59, 0.6);
+  white-space: nowrap; 
+}
+
+
+.grid {
+  display: grid; 
+  grid-template-columns: repeat(5, 1fr);  
+  gap: 8px; 
+  padding: 12px;
+}
+
+.cell {
+  border: 1px solid rgba(150, 210, 255, .35); 
+  aspect-ratio: 1/1;  
+  border-radius: 10px; 
+  display: flex;  
+  align-items: center;  
+  justify-content: center;  
+  background: rgba(10, 30, 60, .35);
+  padding: 5px;  
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+}
+
+.cell::before {
+  content: '❄';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  color: rgba(180, 220, 255, .25);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cell img {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
+
+
+
+
+.ctx {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 280px;
+    max-width: 420px;
+    background: var(--panel);
+    border: 1px solid #2a2a33;
+    border-radius: 14px;
+    padding: 16px;
+    z-index: 40;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    pointer-events: auto; 
+    will-change: transform; 
+}
+
+
+.ctx::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: -1;
+    backdrop-filter: blur(4px);
+    pointer-events: none; 
+}
+
+    .ctx h3{margin:0 0 6px; font-size:16px}
+    .ctx p{margin:0 0 10px; color:var(--muted)}
+    .ctx .row{justify-content:flex-end}
+    .dialog{position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:min(1300px, 94vw); display:flex; gap:20px; align-items:flex-start; z-index:35}
+.portrait{width:120px; height:120px; border-radius:50%; overflow:hidden; flex:0 0 auto; border:3px solid var(--neon); box-shadow:0 0 16px var(--ring)}
+.portrait img{width:100%; height:100%; object-fit:cover}
+.bubble{flex:1; background:var(--panel); border:1px solid #2a2a33; border-radius:18px; padding:20px 24px; box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.typewriter{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; color:var(--neon); line-height:1.5; font-size:24px}
+    .choices{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap}
+    .ep-title{position:absolute; inset:0; display:grid; place-items:center; z-index:45; pointer-events:none; opacity:0; transition:opacity .6s ease}
+    .ep-title.show{opacity:1}
+    .ep-pill{padding:10px 16px; border-radius:999px; background:rgba(0,0,0,.5); border:1px solid var(--ring); color:var(--neon); font-weight:600}
+    .score-pop{position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); color:var(--neon); font-weight:800; font-size:52px; opacity:0; animation: popFade 3.5s ease forwards}
+    @keyframes popFade{0%{opacity:0; transform:translate(-50%,-50%) scale(.9)}20%{opacity:1; transform:translate(-50%,-50%) scale(1)}100%{opacity:0; transform:translate(-50%,-70%) scale(1.05)}}
+    #goldDiggerBanner{position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); font-size:56px; font-weight:900; color:#ffd700; text-shadow: 
+    -2px -2px 0 #555,
+    2px -2px 0 #555,
+    -2px 2px 0 #555,
+    2px 2px 0 #555,
+    0 0 16px #ffef99, 
+    0 0 28px #e0b500;
+  letter-spacing: 3px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  animation: goldFlash 1.8s ease-out forwards;
+}
+    @keyframes goldFlash{0%{opacity:0; transform:translate(-50%,-50%) scale(.9)}10%{opacity:1; transform:translate(-50%,-50%) scale(1)}60%{text-shadow:0 0 22px #fff3b0, 0 0 40px #ffc400}100%{opacity:0; transform:translate(-50%,-70%) scale(1.05)}}
+    body.menu-open #scene, body.menu-open #hud, body.menu-open #dialog { visibility: hidden !important; }
+body:not(.menu-open) #scene, body:not(.menu-open) #hud, body:not(.menu-open) #dialog { visibility: visible !important; }
+
+    #mainMenu .menu-card h1, #mainMenu .menu-card p, #mainMenu .menu-card label, #mainMenu .menu-card .hint, #mainMenu .btn {text-shadow:-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;}
+ @keyframes goldFlash{0%{opacity:0; transform:translate(-50%,-50%) scale(.9)}10%{opacity:1; transform:translate(-50%,-50%) scale(1)}60%{text-shadow:0 0 22px #fff3b0, 0 0 40px #ffc400}100%{opacity:0; transform:translate(-50%,-70%) scale(1.05)}}
+
+@keyframes rarityFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(0.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}85%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(0.9)}}
+
+body.menu-open #scene, body.menu-open #hud, body.menu-open #dialog { visibility: hidden !important; }
+body:not(.menu-open) #scene, body:not(.menu-open) #hud, body:not(.menu-open) #dialog { visibility: visible !important; }
+
+#mainMenu .menu-card h1, #mainMenu .menu-card p, #mainMenu .menu-card label, #mainMenu .menu-card .hint, #mainMenu .btn {text-shadow:-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;}
+.obj {
+  position: absolute; 
+  transform: translate(-50%,-50%); 
+  cursor: pointer; 
+  filter: drop-shadow(0 0 0 rgba(255,217,59,0)); 
+  transition: filter .15s ease;
+}
+
+.obj:hover {
+  filter: drop-shadow(0 0 12px rgba(255,217,59,.75)) drop-shadow(0 0 24px rgba(255,217,59,.35));
+}
+
+
+.obj img {
+  max-width: 12vw;
+  width: auto; 
+  height: auto; 
+  image-rendering: auto;
+}
+
+.ctx {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 280px; 
+  max-width: 420px;
+  background: var(--panel); 
+  border: 1px solid #2a2a33; 
+  border-radius: 14px; 
+  padding: 16px;
+  z-index: 40;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+}
+
+.ctx h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ctx p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.ctx .row {
+  justify-content: flex-end;
+}
+
+
+.disclaimer {
+    position: fixed;
+    inset: 0;
+    background: #0a0a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.disclaimer.show {
+    opacity: 1;
+}
+
+
+.disclaimer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center; 
+  text-align: center;
+  gap: 20px;
+}
+
+.disclaimer-text {
+    font-family: var(--font);
+    font-size: 18px;
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.85);
+    margin-bottom: 60px;
+    min-height: 200px;
+}
+
+.disclaimer-btn {
+  margin: 20px auto 0; 
+  display: block;
+  opacity: 0; 
+  transform: translateY(20px);
+  transition: all 0.5s ease;
+}
+
+.disclaimer-btn.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.disclaimer-btn:hover {
+    background: var(--accent);  
+    color: #ffd93b;  
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 217, 59, 0.6);
+}
+
+
+.disclaimer-btn:active {
+    transform: scale(0.98);
+}
+
+
+#dialogText u {
+  text-decoration: none;
+  border-bottom: 2px solid #ffd93b;
+  padding-bottom: 2px;
+  text-shadow: 0 0 8px rgba(255, 217, 59, 0.4);
+  color: #ffd93b !important;
+}
+
+.inventory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.inventory-header .points {
+  color: #ffd93b;
+  font-weight: bold;
+  font-size: 14px;
+  text-shadow: 0 0 10px rgba(255, 217, 59, 0.6);
+  margin-left: auto; 
+}
+
+.inventory-header .hint {
+  font-size: 10px;
+  color: #888;
+  font-style: italic;
+}
+
+
+.leaderboard-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+}
+
+.leaderboard-container {
+  background: linear-gradient(135deg, rgba(20, 20, 20, 0.95), rgba(40, 40, 40, 0.95));
+  border: 2px solid var(--neon);
+  border-radius: 16px;
+  box-shadow: 0 0 40px rgba(255, 217, 59, 0.4);
+  width: 90%;
+  max-width: 800px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.leaderboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 2px solid var(--neon);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.leaderboard-header h2 {
+  margin: 0;
+  color: var(--neon);
+  font-size: 24px;
+}
+
+.leaderboard-content {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--neon);
+  font-size: 30px;
+  cursor: pointer;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.3s;
+}
+
+.close-btn:hover {
+  background: rgba(255, 217, 59, 0.2);
+  transform: rotate(90deg);
+}
+
+.leaderboard-content table {
+  width: 100%;
+  color: var(--text);
+  border-collapse: collapse;
+}
+
+.leaderboard-content th {
+  color: var(--neon);
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 10px;
+  text-align: left;
+  border-bottom: 2px solid var(--neon);
+}
+
+.leaderboard-content td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 217, 59, 0.2);
+}
+
+.leaderboard-content tr:hover {
+  background: rgba(255, 217, 59, 0.1);
+}
+
+.leaderboard-content tr:first-child td {
+  color: gold;
+  font-weight: bold;
+}
+
+.leaderboard-content tr:nth-child(2) td {
+  color: silver;
+}
+
+.leaderboard-content tr:nth-child(3) td {
+  color: #cd7f32;
+}
+#snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+body.menu-open #snow { display: none; }
+
+  </style>
+ 
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+</head>
+<body>
+<div class="game-root" id="app">
+<div class="scene" id="scene">
+  <div class="bg" id="bg"></div>
+</div>
+
+
+  <div class="hud" id="hud">
+     <button class="icon-btn" id="btnInvToggle" title="Дипломат">💼</button>
+    <button class="icon-btn" id="btnMenu" title="Меню">☰</button>
+    <button class="icon-btn" id="btnSound" title="Звук">🔊</button>
+  </div>
+  <div class="inventory" id="inv">
+  <div class="inventory-header">
+    <strong>Дипломат</strong>
+    <span class="hint">XMAS edition</span>
+    <span class="points" id="inventoryPoints">0 pts</span>
+  </div>
+  
+  
+  <div class="grid" id="invGrid"></div>
+</div>
+
+  <div class="dialog" id="dialog" style="display:none">
+    <div class="portrait"><img id="portrait" alt="portrait"></div>
+    <div class="bubble">
+      <div class="typewriter" id="dialogText"></div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+  <div class="ep-title" id="epTitle"><div class="ep-pill" id="epTitleText">Эпизод 1</div></div>
+  <div class="main-menu" id="mainMenu">
+    <div class="menu-card">
+      <h1>The cat Matrix's Office Noir. XMAS edition*</h1>
+      <p>самостоятельное DLC aka новогодние приключения кота Матрикса</p>
+      <label>Никнейм/кличка/погоняло</label>
+      <input type="text" id="nickname" placeholder="from 3 to 12: [a-zA-Z0-9_]" maxlength="12" />
+      <div class="hint" style="margin:6px 0 12px; color:#FFD700;">Допускается: латиница/цифры/нижнее подчёркивание, 3–12 символов.</div>
+      <div class="menu-grid">
+        <button class="btn" id="btnNew">Новая игра</button>
+        <button class="btn" id="btnContinue">Эпизоды</button>
+        <button class="btn" id="btnInventory">Дипломат</button>
+        <button class="btn" id="btnLeaders">Таблица лидеров</button>
+        <button class="btn" id="btnPersona">Персонализация</button>
+        <button class="btn" id="btnAbout">Об авторе</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC...",  
+  authDomain: "noir-game.firebaseapp.com",  
+  databaseURL: "https://matrix-noir-default-rtdb.europe-west1.firebasedatabase.app/",  
+  projectId: "noir-game",  
+  storageBucket: "noir-game.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef123456"
+};
+
+
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+const LEADERBOARD_PATH = 'leaderboard_xmas';
+
+console.log('🔥 Firebase подключен!');
+
+
+   async function makeCard(nick){
+  const img = new Image();
+  img.src = 'assets/img/card.png';
+  await img.decode();
+
+  await document.fonts.load('64px "MyFont"');
+
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext('2d');
+
+  ctx.drawImage(img, 0, 0);
+
+  ctx.font = '64px "MyFont", serif';
+  ctx.fillStyle = '#ffd93b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.6)';
+  ctx.shadowBlur = 8;
+  ctx.fillText(nick, c.width / 2, c.height * 0.40, c.width * 0.8);
+
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+async function downloadCard(nick){
+  const blob = await makeCard(nick);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'matrix_noir_card.png';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function showCardButton(){
+  if (document.getElementById('cardEnd')) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'cardEnd';
+  wrap.style.cssText =
+    'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;' +
+    'justify-content:center;background:rgba(0,0,0,.75);';
+
+  const btn = document.createElement('button');
+  btn.className = 'btn-primary';
+  btn.textContent = '🎄 Скачать открытку';
+  btn.style.cssText =
+  'font-size:22px;padding:16px 32px;cursor:pointer;' +
+  'background:#ffd93b;color:#0a0a0a;border:none;border-radius:6px;' +
+  'font-weight:600;text-transform:uppercase;letter-spacing:1px;' +
+  'box-shadow:0 4px 15px rgba(255,217,59,.4);';
+
+  btn.onclick = async () => {
+    btn.disabled = true;
+    btn.textContent = 'Готовлю открытку…';
+    try {
+      await downloadCard(state.nickname || 'Player');
+    } catch (e) {
+      console.error('Ошибка открытки:', e);
+    }
+    setTimeout(() => location.reload(), 800);
+  };
+
+  wrap.appendChild(btn);
+  document.body.appendChild(wrap);
+}
+
+async function typeWriter(element, text, speed = 30) {
+    element.innerHTML = '';
+    for (let i = 0; i < text.length; i++) {
+        element.innerHTML += text[i];
+        await new Promise(resolve => setTimeout(resolve, speed));
+    }
+}
+
+function openEpisodePicker(){
+  if (document.getElementById('epPicker')) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'epPicker';
+  modal.className = 'main-menu';
+
+  const card = document.createElement('div');
+  card.className = 'menu-card';
+  card.style.maxWidth = '640px';
+  card.innerHTML = '<h1>Выбор эпизода</h1><div class="ep-grid"></div>';
+
+  const grid = card.querySelector('.ep-grid');
+
+  CONFIG.episodesList.forEach((ep, i) => {
+    const b = document.createElement('button');
+    b.className = 'ep-tile';
+    b.innerHTML = `<span class="ep-num">${i + 1}</span><span class="ep-name">${ep.title}</span>`;
+    b.onclick = () => {
+      modal.remove();
+      closeMenu();
+      startEpisode(ep.id);
+    };
+    grid.appendChild(b);
+  });
+
+  const close = document.createElement('button');
+  close.className = 'btn';
+  close.textContent = 'Назад';
+  close.onclick = () => modal.remove();
+  card.appendChild(close);
+
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+}
+
+function playIntroVideo(src) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;background:#000;z-index:10000;display:flex;align-items:center;justify-content:center;';
+
+    const v = document.createElement('video');
+    v.src = src;
+    v.autoplay = true;
+    v.playsInline = true;
+    v.style.cssText = 'max-width:100%;max-height:100%;';
+
+    const skip = document.createElement('button');
+    skip.textContent = 'Пропустить ▶▶';
+    skip.style.cssText = 'position:absolute;right:24px;bottom:24px;padding:10px 18px;background:rgba(0,0,0,.6);color:#fff;border:1px solid #888;border-radius:8px;cursor:pointer;font-size:16px;';
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      v.pause();
+      wrap.remove();
+      resolve();
+    };
+
+    v.onended = finish;
+    v.onerror = finish;
+    skip.onclick = finish;
+
+    wrap.append(v, skip);
+    document.body.appendChild(wrap);
+
+    v.play().catch(() => {
+      v.muted = true;
+      v.play().catch(finish);
+    });
+  });
+}
+
+let disclaimerVoice = null;
+async function showDisclaimer() {
+    const disclaimer = document.getElementById('disclaimer');
+    const disclaimerText = document.getElementById('disclaimerText');
+    const disclaimerBtn = document.getElementById('disclaimerBtn');
+    music.pause();
+disclaimerVoice = new Audio('assets/audio/disclaimer.mp3');
+disclaimerVoice.volume = 1;
+disclaimerVoice.play().catch(() => {});
+    
+   
+    disclaimer.style.display = 'flex';
+    setTimeout(() => disclaimer.classList.add('show'), 50);
+    
+    
+    await typeWriter(disclaimerText, DISCLAIMER_TEXT, 30);
+    
+    
+   
+
+disclaimerBtn.style.display = 'block';
+disclaimerBtn.style.opacity = '1';
+disclaimerBtn.style.transform = 'translateY(0)';
+console.log('✅ Кнопка показана');
+ 
+    
+disclaimerBtn.onclick = async () => {
+    if (typeof disclaimerVoice !== 'undefined' && disclaimerVoice) {
+        disclaimerVoice.pause();
+        disclaimerVoice = null;
+    }
+    state.disclaimerShown = true;
+    save();
+
+    disclaimer.classList.remove('show');
+    await new Promise(r => setTimeout(r, 500));
+    disclaimer.style.display = 'none';
+
+    music.pause();
+    await playIntroVideo('assets/video/intro.mp4');
+
+    closeMenu();
+};
+}
+
+const DIALOGS = {
+  ep1: [
+    {"speaker":"matrix","text":"оооххххх сколько же я спал?"},
+    {"speaker":"matrix","text":"и почему я опять у честного офиса на  трехгорке..."},
+    {"speaker":"matrix","text":"Значит это было правдой.. Кот-Бегемот все-таки затащил нас на свой показ мод....."},
+    {"speaker":"matrix","text":"тут без кофе и запеканки не разобраться. Нужно зайти в Сокольский, благо он совсем рядом!"},
+    {"speaker":"matrix","text":"пять минут раньше, пять минут позже.. какая разница? все равно неизвестно сколько времени я отсутствовал."}
+  ],
+ ep2: [
+  /* 0 */ {"speaker":"matrix","text":"а вот и Сокольский, прямо в двух шагах от нас. Запеканки тут вкусные, но честно говоря дороговаты.."},
+  
+  /* 2 */ {"speaker":"matrix","text":"пойду-ка я осторожно, а то вон какие сугробы намело, а под ними лед."},
+  
+  /* 4 */ {"speaker":"matrix","text":"это ладно я, айтишник, у меня страховка от конторы. А как местные бабушки должны ходить за молоком?"},
+
+],
+
+
+
+ ep3: [
+  /* 0 */ {"speaker":"matrix","text":"добрый день! бр-мр или утро! А запеканки у вас еще есть?"},
+  /* 1 */ {"speaker":"matrix","text":"Надо бы взять одну для запеканки-тайм!"},
+          {"speaker":"matrix","text":"а заодно и осмотреться, вдруг чего интересного найду!"}
+],
+
+
+
+ ep4: [
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"добрый день, кот Матрикс!"},
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"у нас проходит новогодняя акция, мы предлагаем скидку 1% за каждый пойманный предмет"},
+{"speaker":"matrix","text":"вай вай вай"},
+{"speaker":"matrix","text":"ну давайте попробуем, мяу!"},
+{"type":"arcadeGame"},
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"Поздравляю! Ваша скидка составила {discount}%!"},
+{"speaker":"matrix","text":"благодарствую, но у нас еще бонусная карта есть!"},
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"Матрикс, напомни номер.."},
+{"speaker":"matrix","text":"88-51"},
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"Матрикс, ты уверен? это карта Бориса Михайловича!"},
+{"speaker":"matrix","text":"да да, мы ему и собираем баллы, давайте начислим!"},
+{"speaker":"кассир","portrait":"assets/img/cashier_s.png","text":"все начислили, вот ваша запеканка, приходите еще!"},
+{"type":"waitItem","itemId":"Запеканка"}
+
+],
+
+ ep5: [
+  /* 0 */ {"speaker":"matrix","text":"мяу, дамы, добрый день! Как ваше новогоднее настроение?"},
+  
+  /* 2 */ {"speaker":"кассир","portrait":"assets/img/cashier.png","text":"Добрый день! а мы вас как раз и ищем!"},
+  
+    /* 1 */ {"speaker":"matrix","text":"не понял, как это?"},
+  /* 2 */ {"speaker":"кассир","portrait":"assets/img/cashier.png","text":"ну это ведь вы кот Матрикс?! Мы вас узнали!"},
+  /* 1 */ {"speaker":"matrix","text":"узнали?"},
+  /* 2 */ {"speaker":"кассир","portrait":"assets/img/cashier.png","text":"да, вы ведь в честном офисе работаете? у нас ваш пропуск! Мы его прямо здесь в сугробе нашли!"},
+{"type":"waitItem","itemId":"Пропуск"},
+ /* 1 */ {"speaker":"matrix","text":"охх вот это да, как же я его потерял то... Ладно хоть не айфон.. без айфона ни в Стамбульск не улететь, ни в СПб в командировку не съездить!"},
+  /* 2 */ {"speaker":"шоколадка","portrait":"assets/img/chocolate.png","text":"ха-ха о чем это ты, Матрикс?"},
+ /* 1 */ {"speaker":"matrix","text":"да это я так.. мысли в слух.."},
+/* 1 */ {"speaker":"matrix","text":"похоже все-таки Бегемот нас чем-то напоил, раз я совсем ничего не помню.."},
+/* 1 */ {"speaker":"matrix","text":"*а что с коллегами? а вдруг они пропали.. надо срочно выяснить!*"},
+ /* 2 */ {"speaker":"шоколадка","portrait":"assets/img/chocolate.png","text":"Бегемот?"},
+  /* 1 */ {"speaker":"matrix","text":"вы его тоже видели? и на показ мод ходили? откуда у вас такие шикарные шубки и юбки?"},
+  /* 2 */ {"speaker":"кассир","portrait":"assets/img/cashier.png","text":"нет, мы не ходили. Нам и не нужно, мы ведь у Яны работаем! У нас свои собственные показы мод!"},
+  /* 2 */ {"speaker":"шоколадка","portrait":"assets/img/chocolate.png","text":"именно так! мы ведь тут сами все дизайним и шьем. Это ведь трехгорка! Модный молодежный кластер!"},
+    /* 2 */ {"speaker":"шоколадка","portrait":"assets/img/chocolate.png","text":"Здесь даже French Montana тусуется!"},
+ /* 1 */ {"speaker":"matrix","text":"понял вас, девочки. пойду ка я в офис! нужно во многом разобраться!"}
+],
+
+  ep6: [
+  /* 0 */ {"speaker":"matrix","text":"какие-то парни, видимо работают здесь... не видел их раньше."},
+  
+  /* 2 */ {"speaker":"matrix","text":"нужно поискать коллег, может встречу кого из наших!"},
+  
+  /* 28 */ {"speaker":"matrix","text":"*пойду-ка я к себе, пока моего самурая не угнали*"}
+],
+
+  ep7: [
+   {"speaker":"matrix","text":"О! Анатолич! Приветствую, как жизнь молодая?"},
+    
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"Матрикс, отстань от меня, я очень занят, рецепты обезличиваю!"},
+  
+  {"speaker":"matrix","text":"может обналичивыаешь?"},
+    
+ {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"нет, обналичивать я буду после запуска эксперимента!"},
+  
+  {"speaker":"matrix","text":"понял тебя!"},
+  {"speaker":"matrix","text":"слушай, а ты коллег наших видел в офисе? я ни с кем кроме двух мутных парней и тебя сегодня не пересекался!"},
+  {"speaker":"matrix","text":"я вообще как-то потерялся во времени с момента последней встречи с Бегемотом"},
+  {"speaker":"matrix","text":"смутно примпоминаю что мы должны были пойти в театр Сатиры, а дальше все как в тумане...."},
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"да у меня самого полный завал, та еще сатира!"},
+  {"speaker":"matrix","text":"так давай я тебе помогу, чего там делать то.. схемку вдвоем не нарисуем?"},
+  {"type":"rxGame"},
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"Спасибо, Матрикс! Без тебя я бы не справился.. Поищи коллег на кухне! где они еще могут быть?"},
+  {"speaker":"matrix","text":"да, наверняка кофий кушают и планы на тимбодибилдинг строят"},
+  {"speaker":"matrix","text":"пошел я на кухню, буду искать коллег. Надо разобраться, что вообще произошло!"}
+],
+
+  ep8: [
+  {"speaker":"matrix","text":"так вот вы где! а я уже начал переживать, что вы не вернулись с показа мод  в театре Сатиры...."},
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"кхе-кхе"},
+  {"speaker":"matrix","text":"а как ты, Анатолич, быстрее меня до кухни добежал?"},
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"так я здесь и был все это время, а на рабочем месте за меня ИИ-агент сидит. Ты указ президента что-ли не читал?"},
+  {"speaker":"matrix","text":"ну а все-таки, где вы все были?"},
+  {"speaker":"lyba","portrait":"assets/img/lyba.png","text":"так мы, Матрикс, в театр и не ходили"},
+  {"speaker":"matrix","text":"ничего не понял.. а где жы вы были?"},
+  {"speaker":"lyba","portrait":"assets/img/lyba.png","text":"это ты первый на Маяковскую убежал, а мы за тобой не угнались.."},
+  {"speaker":"avt","portrait":"assets/img/avt.png","text":"мы по дороге свернули на Малую Бронную.. ну и загуляли по патрикам!"},
+  {"speaker":"avt","portrait":"assets/img/avt.png","text":"оттуда хоть до Триумфальной площади рукой подать, но нас эта черная магия обошла стороной!"},
+  {"speaker":"kosarev","portrait":"assets/img/kosarevAA.png","text":"так что это ты пропадал! а мы работали!"},
+  {"speaker":"matrix","text":"ну Бегемот... ну старый бродяга.. только попадись мне на глаза!"},
+  {"speaker":"matrix","text":"я тебе в очередных сюжетных дополнениях такой примус устрою!"},
+  {"speaker":"matrix","text":"а пока что, всех с новым годом!"}
+  
+
+],
+
+};
+const EPISODE_BACKGROUNDS = {
+  ep1: 'assets/img/chz_outside.jpeg',
+  ep2: 'assets/img/sokol_outside.jpeg',
+  ep3: 'assets/img/sokol_inside.jpeg',
+  ep4: 'assets/img/sokol_kkt.jpeg',
+  ep5: 'assets/img/girls.jpeg',
+  ep6: 'assets/img/boys.jpeg',
+  ep7: 'assets/img/kosarev_chz.jpeg',
+  ep8: 'assets/img/kitchen.jpg'
+};
+const EPISODE_SNOW = { ep1: true, ep2: true, ep5: true };
+const EPISODE_MUSIC = {
+  ep1: 'assets/audio/music_ep1.mp3',
+  ep2: 'assets/audio/music_ep1.mp3',
+  ep3: 'assets/audio/music_ep1.mp3',
+  ep4: 'assets/audio/music_ep1.mp3',
+  ep5: 'assets/audio/music_ep2.mp3',
+  ep6: 'assets/audio/music_ep3.mp3',
+  ep7: 'assets/audio/music_ep3.mp3',
+  ep8: 'assets/audio/final27.mp3'
+};
+
+const CONFIG = {
+  scoring: { common: 1, rare: 5, epic: 10, legendary: 50 },
+  inventory: { cols: 5, rows: 4 },
+  persona: {
+    selected: localStorage.getItem('persona') || 'classic',
+    options: {
+      classic:  { name:'Классический Матрикс', portrait:'assets/img/portraits/matrix_classic.png',  face:'assets/img/faces/matrix_classic_face.png',  back:'assets/img/back/matrix_classic_back.png',  fruit:'assets/img/fruit/tangerine.png', sfx:'assets/audio/bond.mp3',     desc:'СТИЛЬ' },
+      grinch:   { name:'Гринч (похититель рождества)', portrait:'assets/img/portraits/matrix_grinch.png',   face:'assets/img/faces/matrix_grinch_face.png',   back:'assets/img/back/matrix_grinch_back.png', fruit:'assets/img/fruit/grinch_gift.png',  sfx:'assets/audio/grinch.mp3',   desc:'В ЭТОМ ГОДУ БЕЗ ПРЕМИИ А-АХА-А-ХААХ' },
+      drunk:    { name:'Матрикс Алкаш', portrait:'assets/img/portraits/matrix_drunk.png',    face:'assets/img/faces/matrix_drunk_face.png',    back:'assets/img/back/matrix_drunk_back.png',  fruit:'assets/img/fruit/spirt.png',  sfx:'assets/audio/drunk.mp3',    desc:'А ФУНФЫРИКИ ТОЖЕ ПОДДЕЛЫВАЮТ??' },
+      catwoman: { name:'Женщина-кошка', portrait:'assets/img/portraits/matrix_catwoman.png', face:'assets/img/faces/matrix_catwoman_face.png', back:'assets/img/back/matrix_catwoman_back.png', fruit:'assets/img/fruit/fish.png', sfx:'assets/audio/meow-1.mp3', desc:'МЯЯУУУ! ХЩЩЩЪ' },
+      pickle:   { name:'Огурчик-Матрикс', portrait:'assets/img/portraits/matrix_pickle.png',   face:'assets/img/faces/matrix_pickle_face.png',   back:'assets/img/back/matrix_pickle_back.png', fruit:'assets/img/fruit/pickle.png',  sfx:'assets/audio/haha.mp3',     desc:'зря вы меня недосолили' }
+    }
+  },
+  episode: { id: 'ep1', title: 'Эпизод 1.', bg: 'assets/img/chz_outside.png', music: 'assets/audio/music_ep1.mp3' },
+  episodesList: [
+    { id:'ep1', title:'Эпизод 1', unlocked:true },
+    { id:'ep2', title:'Эпизод 2', unlocked:false },
+    { id:'ep3', title:'Эпизод 3', unlocked:false },
+    { id:'ep4', title:'Эпизод 4', unlocked:false },
+    { id:'ep5', title:'Эпизод 5', unlocked:false },
+    { id:'ep6', title:'Эпизод 6', unlocked:false },
+    { id:'ep7', title:'Эпизод 7', unlocked:false },
+    { id:'ep8', title:'Эпизод 8', unlocked:false },
+  ],
+  objects: [
+ 
+    { id:'spirt', img:'assets/img/spirt.png', model3d: 'assets/models/ethanol_model.glb', x: 1250, y: 680, rarity:'common', secret:false, episode: 'ep1', scale: 0.22,  
+    title:'ЭТАНОЛ (ФУНФЫРИК)', desc:'ЭТАНОЛЬЧИК, КТО-ТО ОСТАВИЛ НЕДОПИТЫМ!',
+    sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/bottle-clink.mp3' } },
+
+    { id:'diploma', img:'assets/img/diploma.jpeg', x: 1500, y: 380, rarity:'epic', secret:false, episode: 'ep3', scale: 0.6, 
+    title:'Грамота', desc:'это же сколько зарплат здесь нужно оставить, чтобы иметь именную грамоту на входе?',
+    sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/look-at-ya-runaway.mp3' } },
+
+    { id:'goat', img:'assets/img/goat.png', model3d: 'assets/models/goat.glb', x: 1053, y: 735, rarity:'rare', secret:false, episode: 'ep2', scale: 0.3, 
+    title:'Коза', desc:'кто-то из коллег потерял детский корпоративный подарок, нужно его подобрать и найти хозяина!',
+    sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/sfx_nya.mp3' } },
+
+   { id:'vultures', img:'assets/img/vultures.jpg', x: 553, y: 200, rarity:'legendary', secret:false, episode: 'ep7', scale: 0.6, 
+    title:'VULTURES 1', desc:'альтернативная обложка к альбому Vultures (Kanye West and Ty Dolla $ign). Автор неизвестен, ну или известен в узких кругах. В любом случае, человек повесивший здесь это произведение искусства обладает не только хорошим музыкальным вкусом, но и изобразительным!',
+    sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/sfx_backtome.mp3' } },
+
+    { id:'kanele', img:'assets/img/kanele.png', model3d: 'assets/models/kanele.glb', x: 900, y: 850, rarity:'common', secret:false, episode: 'ep6', scale: 0.2, 
+    title:'канеле', desc:'небольшие рифлёные пирожные из Бордо с тёмной хрустящей карамельной корочкой и влажным, пористым мякишем с ароматом ванили и тёмного рома. Эти парни знают толк в хорошем перекусе!',
+    sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/sfx_ukus.mp3' } },
+  
+    { id:'Пропуск', img:'assets/img/pass.png', model3d: 'assets/models/chz_pass.glb', x:700, y:600, rarity:'rare', secret:false, episode:'ep5', scale:0.7,
+  title:'Пропуск', desc:'пропуск в честный офис',
+  visible:false, zIndex:20,
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/bbtbnwjdfotsyk.mp3' } },
+
+   { id:'ball1', img:'assets/img/ball1.png', model3d: 'assets/models/ball.glb', x:1250, y:600, rarity:'common', secret:false, episode:'ep2', scale:0.1,
+  title:'Новогодний скам-шар', desc:'ПОЗДРАВЛЯЮ, В ЭТОМ ГОДУ БЕЗ ПРЕМИИ. ВАМ ВСЕГО ХОРОШЕГО!',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/forreal.mp3' } },
+
+  { id:'ball2', img:'assets/img/ball2.png', model3d: 'assets/models/ball.glb', x:1200, y:500, rarity:'common', secret:false, episode:'ep2', scale:0.1,
+  title:'Новогодний скам-шар', desc:'АЗАЗАЗА ВАС ЗАСКАМИЛИ',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/oof.mp3' } },
+
+   { id:'ball3', img:'assets/img/ball3.png', model3d: 'assets/models/ball.glb', x:1250, y:400, rarity:'common', secret:false, episode:'ep2', scale:0.1,
+  title:'Новогодний скам-шар', desc:'ЖЕЛАЮ В НОВОМ ГОДУ ЧЕСТНУЮ ЗАРПЛАТУ',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/money-soundfx.mp3' } },
+
+   { id:'ball4', img:'assets/img/ball4.png', model3d: 'assets/models/ball.glb', x:1300, y:700, rarity:'common', secret:false, episode:'ep2', scale:0.1,
+  title:'Новогодний скам-шар', desc:'МОЖЕТЕ ЗАБРАТЬ МЕНЯ ДОМОЙ В КАЧЕСТВЕ ПРЕЗЕНТА',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/huh-cat-meme.mp3' } },
+
+{ id:'plate', img:'assets/img/plate.png', x:1050, y:800, rarity:'rare', secret:false, episode:'ep7', scale:0.5,
+  title:'НОВОГОДНЯЯ ТАРЕЛКА', desc:'Новогдний корпоративный презент! Красная икра в этой тарелке смотрелась бы великолепно!',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/plate-slide.mp3' } },
+
+  { id:'Запеканка', img:'assets/img/zapekanka.png', model3d: 'assets/models/cherry_tart.glb', x:730, y:700, rarity:'common', secret:false, episode:'ep4', scale:0.5,
+  title:'Запеканка', desc:'Вкусная запеканка. Пахнет домашней едой.',
+  visible:false, zIndex:20,
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/sfx_ukus.mp3' } },
+
+  { id:'bear', img:'assets/img/bear.png', model3d: 'assets/models/bear.glb', x:1270, y:228, rarity:'legendary', secret:false, episode:'ep8', scale:0.3,
+  title:'Graduation bear', desc:'ЛЕГЕНДАРНЫЙ АРТЕФАКТ. Прямиком из градуэйшн эры Канье Веста',
+  sfx:{ click:'assets/audio/sfx_hover.mp3', take:'assets/audio/wakeupmrwest.mp3' } },
+
+  ], 
+
+  dialogue: DIALOGS.ep1
+};
+
+const state = {
+  nickname: localStorage.getItem('nickname') || '',
+  score: Number(localStorage.getItem('score')||0),
+  taken: JSON.parse(localStorage.getItem('taken')||'[]'),
+  dialogueIndex: Number(localStorage.getItem('dlgIdx')||0),
+  editor: false,
+    disclaimerShown: false,
+  persona: localStorage.getItem('persona') || CONFIG.persona.selected,
+};
+
+
+state.discount = Number(localStorage.getItem('discount') || 0);
+function fillVars(s){ return String(s || '').replace(/{discount}/g, state.discount || 0); }
+
+
+const $ = sel => document.querySelector(sel);
+function save(){localStorage.setItem('nickname', state.nickname);localStorage.setItem('score', String(state.score));localStorage.setItem('taken', JSON.stringify(state.taken));localStorage.setItem('dlgIdx', String(state.dialogueIndex)); disclaimerShown: state.disclaimerShown,localStorage.setItem('persona', state.persona);}
+function validNick(n){ return /^[A-Za-z0-9_]{3,16}$/.test(n); }
+function playSfx(src){ if(!src) return; const a=new Audio(src); a.volume=0.9; a.play().catch(()=>{}); }
+const music = new Audio(); music.loop = true; music.volume = 0.6;
+function playEpisodeMusic(src){
+  if (!src) return;
+
+  const current = music.getAttribute('src');
+  if (current === src && !music.paused) return;
+
+  if (current !== src) music.src = src;
+  music.loop = true;
+  music.play().catch(() => {});
+}
+function playMenuMusic(){music.src = 'assets/audio/main_theme27.mp3';music.loop = true;music.volume = 0.6;music.play().catch(()=>{});}
+const bg = $('#bg');
+function loadScene(){ bg.style.backgroundImage = `url(${CONFIG.episode.bg})`; setSnow(!!EPISODE_SNOW[CONFIG.episode.id]); }
+const snowCanvas = document.createElement('canvas');
+snowCanvas.id = 'snow';
+document.body.appendChild(snowCanvas);
+const sctx = snowCanvas.getContext('2d');
+let flakes = [], snowOn = false, snowRaf = null;
+
+function resizeSnow() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeSnow);
+resizeSnow();
+
+function makeFlake(randomY) {
+  return {
+    x: Math.random() * snowCanvas.width,
+    y: randomY ? Math.random() * snowCanvas.height : -10,
+    r: 1.5 + Math.random() * 3.5,
+    speed: 0.6 + Math.random() * 1.6,
+    drift: Math.random() * Math.PI * 2,
+    sway: 0.3 + Math.random() * 0.9,
+    alpha: 0.5 + Math.random() * 0.5
+  };
+}
+
+function snowLoop() {
+  if (!snowOn) return;
+  sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  for (const f of flakes) {
+    f.y += f.speed;
+    f.drift += 0.02;
+    f.x += Math.sin(f.drift) * f.sway;
+    if (f.y > snowCanvas.height + 10) Object.assign(f, makeFlake(false));
+    sctx.globalAlpha = f.alpha;
+    sctx.beginPath();
+    sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sctx.fillStyle = '#fff';
+    sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  snowRaf = requestAnimationFrame(snowLoop);
+}
+
+function setSnow(on) {
+  if (on === snowOn) return;
+  snowOn = on;
+  if (on) {
+    const count = window.innerWidth < 700 ? 60 : 140;
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+    snowLoop();
+  } else {
+    cancelAnimationFrame(snowRaf);
+    sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  }
+}
+const invGrid = $('#invGrid');
+function buildInventory() {
+  invGrid.innerHTML = '';
+  
+  const cells = CONFIG.inventory.cols * CONFIG.inventory.rows;
+  for(let i = 0; i < cells; i++) { 
+    const c = document.createElement('div'); 
+    c.className = 'cell'; 
+    invGrid.appendChild(c); 
+  }
+  
+  const imgs = CONFIG.objects.filter(o => state.taken.includes(o.id));
+  imgs.forEach((o, idx) => {
+    const cell = invGrid.children[idx]; 
+    if(!cell) return;
+    
+    const im = document.createElement('img'); 
+    im.src = o.img; 
+    im.alt = o.title; 
+    im.title = o.title + ' (клик для просмотра 3D)';
+    
+    
+    cell.style.cursor = 'pointer';
+    cell.style.transition = 'transform 0.2s, box-shadow 0.2s';
+    
+    cell.onmouseenter = () => {
+      cell.style.transform = 'scale(1.05)';
+      cell.style.boxShadow = '0 0 15px rgba(255, 217, 59, 0.4)';
+    };
+    
+    cell.onmouseleave = () => {
+      cell.style.transform = 'scale(1)';
+      cell.style.boxShadow = 'none';
+    };
+    
+    cell.onclick = () => {
+      playSfx('assets/audio/sfx_security.mp3');  
+      open3DViewer(o);
+    };
+    
+    cell.appendChild(im);
+  });
+   updateInventoryPoints();
+}
+
+let ctxEl = null;
+
+let isRendering = false;
+let renderCount = 0;
+
+
+let CACHED_SCENE_WIDTH = null;
+let CACHED_SCENE_HEIGHT = null;
+
+function updateInventoryPoints() {
+  const pointsElement = document.getElementById('inventoryPoints');
+  
+  if (!pointsElement) return;
+  
+ 
+  pointsElement.textContent = `${state.score} pts`;
+  
+  console.log('💰 Всего очков:', state.score);
+    saveResultToFirebase();
+}
+
+
+function cacheSceneDimensions() {
+    CACHED_SCENE_WIDTH = window.innerWidth;
+    CACHED_SCENE_HEIGHT = window.innerHeight;
+    console.log(`📐 CACHED scene dimensions: ${CACHED_SCENE_WIDTH} x ${CACHED_SCENE_HEIGHT}`);
+}
+
+function renderObjects() {
+    renderCount++;
+    console.log(`🎬 ========== RENDER #${renderCount} START ==========`);
+    
+    if (isRendering) {
+        console.warn('⚠️ BLOCKED: Already rendering!');
+        return;
+    }
+    
+    isRendering = true;
+    
+    requestAnimationFrame(() => {
+        const currentEpisode = CONFIG.episode.id;
+        const episodeObjects = CONFIG.objects.filter(o => 
+            o.episode === currentEpisode || !o.episode
+        );
+        
+        const BASE_WIDTH = 1536;
+        const BASE_HEIGHT = 1024;
+        
+        
+        const sceneWidth = CACHED_SCENE_WIDTH || window.innerWidth;
+        const sceneHeight = CACHED_SCENE_HEIGHT || window.innerHeight;
+        
+        console.log(`📐 Using cached: ${sceneWidth} x ${sceneHeight}`);
+        console.log(`🪟 Current window: ${window.innerWidth} x ${window.innerHeight}`);
+        
+        const scaleX = sceneWidth / BASE_WIDTH;
+        const scaleY = sceneHeight / BASE_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+        
+        const actualWidth = BASE_WIDTH * scale;
+        const actualHeight = BASE_HEIGHT * scale;
+        
+        const offsetX = (sceneWidth - actualWidth) / 2;
+        const offsetY = (sceneHeight - actualHeight) / 2;
+        
+        console.log(`⚙️ Scale: ${scale.toFixed(3)}, Offset: (${offsetX.toFixed(0)}, ${offsetY.toFixed(0)})`);
+        
+        
+        scene.querySelectorAll('.obj').forEach(n => n.remove());
+        
+    episodeObjects.forEach(o => {
+    if (state.taken.includes(o.id)) {
+        console.log(`⏭️ Skip: ${o.id} (already taken)`);
+        return;
+    }
+    
+    if (o.visible === false) {
+        console.log(`🙈 Hidden: ${o.id} (visible === false)`);
+        return;
+    }
+
+    const itemX = offsetX + (o.x * scale);
+    const itemY = offsetY + (o.y * scale);
+    
+    console.log(`📍 ${o.id}: base (${o.x}, ${o.y}) → screen (${itemX.toFixed(1)}, ${itemY.toFixed(1)})`);
+    
+    const wrap = document.createElement('div');
+    wrap.className = 'obj';
+    wrap.dataset.itemId = o.id;
+    wrap.style.left = `${itemX}px`;
+    wrap.style.top = `${itemY}px`;
+    wrap.style.transform = `translate(-50%, -50%)`;
+
+    if (typeof o.zIndex !== 'undefined') {
+        wrap.style.zIndex = String(o.zIndex);
+    }
+    
+    const im = document.createElement('img');
+    im.src = o.img;
+    im.alt = o.title;
+    
+    if (o.scale) {
+        im.style.transform = `scale(${o.scale})`;
+        im.style.transformOrigin = 'center center';
+    }
+    
+    
+    im.addEventListener('mousedown', (e) => {
+        playSfx(o.sfx?.click);
+        if (state.editor) startDrag(e, o, wrap);
+    });
+    
+   
+im.addEventListener('click', (e) => {
+    if (state.editor) return;
+    
+    
+    if (o.action && typeof o.action === 'function') {
+        console.log('🎮 Вызов action для:', o.id);
+        o.action(); 
+        return; 
+    }
+    
+    
+    openContext(o, e.clientX, e.clientY);
+});
+
+    
+    wrap.appendChild(im);
+    scene.appendChild(wrap);
+});
+
+isRendering = false;
+console.log(`========== RENDER #${renderCount} END ==========`);
+    
+    }
+)}
+
+
+
+
+
+let current3DScene = null;  
+
+function open3DViewer(obj) {
+  
+  if (!obj.model3d) {
+    alert('У этого предмета пока нет 3D-модели 😔');
+    return;
+  }
+  
+ 
+  const viewer = document.createElement('div');
+  viewer.className = 'model-viewer open';
+  viewer.id = 'modelViewer';
+  viewer.innerHTML = `
+    <button class="model-close">✕ Закрыть</button>
+    <canvas id="modelCanvas" class="model-canvas"></canvas>
+    <div class="model-info">
+      <h2>${obj.title}</h2>
+      <p>${obj.desc}</p>
+      <p class="model-hint">🖱️ Зажми левую кнопку мыши для вращения | Колёсико для зума</p>
+    </div>
+  `;
+  
+  document.body.appendChild(viewer);
+  
+  
+  viewer.querySelector('.model-close').onclick = () => close3DViewer();
+  
+ 
+  viewer.onclick = (e) => {
+    if (e.target === viewer) close3DViewer();
+  };
+  
+  
+  setTimeout(() => init3DModel(obj.model3d), 100);
+}
+
+function close3DViewer() {
+  const viewer = document.getElementById('modelViewer');
+  if (viewer) {
+    viewer.remove();
+  }
+  
+  
+  if (current3DScene) {
+    current3DScene.dispose();
+    current3DScene = null;
+  }
+}
+
+async function init3DModel(modelPath) {
+  const canvas = document.getElementById('modelCanvas');
+  if (!canvas) return;
+  
+ 
+  const THREE = await import('three');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { MeshoptDecoder } = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js');
+  
+  console.log('Three.js загружен');
+  
+  
+  const scene = new THREE.Scene();
+  
+  
+  
+  const camera = new THREE.PerspectiveCamera(
+    50,
+    canvas.offsetWidth / canvas.offsetHeight,
+    0.1,
+    1000
+  );
+  camera.position.set(0, 1, 3);
+  
+ 
+  const renderer = new THREE.WebGLRenderer({ 
+    canvas, 
+    antialias: true,
+    alpha: true 
+  });
+  renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  
+  console.log('Рендерер создан');
+  
+  
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  scene.add(ambientLight);
+  
+  const directionalLight1 = new THREE.DirectionalLight(0xffd93b, 0.8);
+  directionalLight1.position.set(5, 10, 7);
+  scene.add(directionalLight1);
+  
+  const directionalLight2 = new THREE.DirectionalLight(0x4a9eff, 0.3);
+  directionalLight2.position.set(-5, -5, -5);
+  scene.add(directionalLight2);
+  
+  console.log('Освещение добавлено');
+  
+  
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  console.log('Загрузка модели:', modelPath);
+  
+  loader.load(
+    modelPath,
+    (gltf) => {
+      console.log('Модель загружена!', gltf);
+      const model = gltf.scene;
+      
+      // Центрирование
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.sub(center);
+      
+      // Масштабирование
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = 2 / maxDim;
+      model.scale.setScalar(scale);
+      
+      scene.add(model);
+      console.log('Модель добавлена на сцену');
+    },
+    (xhr) => {
+      const percent = (xhr.loaded / xhr.total * 100).toFixed(0);
+      console.log(`Загрузка: ${percent}%`);
+    },
+    (error) => {
+      console.error('Ошибка загрузки:', error);
+      alert('Не удалось загрузить 3D-модель');
+    }
+  );
+  
+  
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 2;
+  
+  console.log('OrbitControls добавлены');
+  
+  
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+  
+  console.log('Рендеринг запущен');
+  
+  
+  window.addEventListener('resize', () => {
+    camera.aspect = canvas.offsetWidth / canvas.offsetHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+  });
+  
+  
+  current3DScene = { 
+    scene, 
+    renderer, 
+    controls, 
+    dispose: () => {
+      controls.dispose();
+      renderer.dispose();
+    }
+  };
+}
+
+
+
+function openContext(obj, x, y){
+    console.log('📋 Opening context for:', obj.id);
+  closeContext();
+  const d=document.createElement('div');
+  d.className='ctx';
+  
+ 
+  
+  d.style.transform='translate(-50%, -50%)';
+  
+  d.innerHTML=`<h3>${obj.title}</h3><p>${obj.desc}</p>
+    <div class="row"><button class="btn" data-act="leave">Оставить</button><button class="btn" data-act="take">Взять</button></div>`;
+  d.addEventListener('click', e=>{
+    const act = e.target?.dataset?.act;
+    if(!act) return;
+    if(act==='leave') {
+            console.log('👋 Leave clicked');
+            closeContext();
+        }
+    if(act==='take'){
+            console.log('🖱️ Take clicked for:', obj.id);
+            takeObject(obj);
+           
+        }
+    });
+  document.body.appendChild(d);
+  ctxEl=d;
+}
+function closeContext(){
+    console.log('🚪 closeContext called');
+    if (ctxEl) {
+        console.log('Removing context popup');
+        ctxEl.remove();
+        ctxEl = null;
+    } else {
+        console.log('Context already closed');
+    }
+}
+function takeObject(obj) {
+      console.log('🎯 ========== TAKING OBJECT ==========');
+    console.log('Object:', obj.id);
+    console.log('Taken before:', state.taken);
+
+    const pts = CONFIG.scoring[obj.rarity] || 0;
+    state.score += pts;
+    state.taken.push(obj.id);
+    console.log('Taken after:', state.taken);
+    showScorePop(pts);
+    showRarityBanner(obj.rarity);
+    playSfx(obj.sfx?.take);
+    
+    save();
+    buildInventory();
+
+    
+
+    console.log('🚪 Closing context...');
+    closeContext();
+    
+    
+    setTimeout(() => {
+        console.log('🔄 Rendering objects...');
+        renderObjects();
+    }, 50);
+    
+    maybeShowGoldDigger();
+    if (pendingItemId && obj.id === pendingItemId) {
+  pendingItemId = null;
+  setTimeout(() => {
+    const dlg = document.getElementById('dialog');
+    if (dlg) dlg.style.setProperty('display', 'flex', 'important');
+    state.dialogueIndex++;
+    save();
+    stepDialogue();
+  }, 600);
+}
+     console.log('========== TAKE COMPLETE ==========');
+}
+function showScorePop(n){ const d=document.createElement('div'); d.className='score-pop'; d.textContent = `+${n}`; $('#app').appendChild(d); setTimeout(()=>d.remove(), 3000); }
+function showRarityBanner(rarity) {
+  const banners = {
+    common: { text: 'ОБЫЧНЫЙ', color: '#8b8b95', glow: 'rgba(139, 139, 149, 0.5)' },
+    rare: { text: 'РЕДКИЙ', color: '#4a9eff', glow: 'rgba(74, 158, 255, 0.6)' },
+    epic: { text: 'ЭПИЧЕСКИЙ', color: '#a335ee', glow: 'rgba(163, 53, 238, 0.6)' },
+    legendary: { text: 'ЛЕГЕНДАРНЫЙ!', color: '#ff8000', glow: 'rgba(255, 128, 0, 0.7)' },
+    SEXY: { text: 'SEXY', color: '#ff007f', glow: 'rgba(255, 0, 127, 0.7)' }
+  };
+  
+  const config = banners[rarity];
+  if (!config) return;
+  
+  const b = document.createElement('div');
+  b.className = 'rarity-banner';
+  b.textContent = config.text;
+  b.style.cssText = `
+    position: fixed;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    font-weight: 900;
+    color: ${config.color};
+    text-shadow: 0 0 16px ${config.glow}, 0 0 28px ${config.glow};
+    letter-spacing: 3px;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    animation: rarityFlash 1.5s ease-out forwards;
+  `;
+  
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 1500);
+}
+
+
+let goldDiggerScheduled = false;
+
+function maybeShowGoldDigger() {
+  const collectible = CONFIG.objects.filter(o => !o.noCount);
+
+  if (collectible.length === 0) return;
+
+  const allTaken = collectible.every(o => state.taken.includes(o.id));
+  if (!allTaken) return;
+
+  if (goldDiggerScheduled || document.getElementById('goldDiggerBanner')) return;
+  goldDiggerScheduled = true;
+
+  setTimeout(() => {
+    const b = document.createElement('div');
+    b.id = 'goldDiggerBanner';
+    b.style.cssText = `
+      position: fixed;
+      left: 50%;
+      top: 25%;
+      transform: translate(-50%, -50%);
+      font-size: 56px;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 0 16px #ffef99, 0 0 28px #e0b500;
+      letter-spacing: 3px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      animation: goldFlash 6.0s ease-out forwards;
+    `;
+
+    const title = document.createElement('div');
+    title.textContent = 'GOLD DIGGER';
+    title.style.fontSize = '56px';
+
+    const sub = document.createElement('div');
+    sub.textContent = 'MAXIMUM POINTS';
+    sub.style.cssText = 'font-size:28px;margin-top:8px;';
+
+    b.appendChild(title);
+    b.appendChild(sub);
+
+    document.body.appendChild(b);
+    playSfx('assets/audio/gold_digger_baner.mp3');
+
+    setTimeout(() => {
+      b.remove();
+      goldDiggerScheduled = false;
+    }, 4000);
+  }, 5000);
+}
+
+
+function fadeOutAndLoadEpisode(nextId, idx) {
+  console.log('Начало перехода на', nextId);
+  
+  const overlay = document.getElementById('transitionOverlay');
+  
+  
+  overlay.classList.add('active');
+  
+  
+  setTimeout(() => {
+    console.log('🔄 Загрузка эпизода', nextId);
+    loadNextEpisode(nextId, idx);
+    
+   
+    setTimeout(() => {
+      console.log('✨ Показываем новый эпизод');
+      overlay.classList.remove('active');
+    }, 500);
+  }, 1000); 
+}
+
+
+function getMatrixPortrait() {const p = CONFIG.persona.options[state.persona] || CONFIG.persona.options.classic;return p.portrait;}
+function getMatrixFace() {
+  const p = CONFIG.persona.options[state.persona] || CONFIG.persona.options.classic;
+  return p.face || p.portrait;   // если face не задан, используется полный портрет
+}
+let currentTypeTimer = null; 
+
+
+function typeText(text, color) {
+  const dlgText = document.getElementById('dialogText');
+  
+  if(!dlgText) {
+    console.error('dialogText element not found!');
+    return;
+  }
+  
+  if (currentTypeTimer) {
+    clearInterval(currentTypeTimer);
+    currentTypeTimer = null;
+  }
+  
+  dlgText.innerHTML = '';
+  dlgText.style.display = 'block';
+  dlgText.style.visibility = 'visible';
+  
+  
+  if (color) {
+    dlgText.style.color = color;
+  } else {
+    dlgText.style.color = 'var(--neon)';
+  }
+  
+  
+  const temp = document.createElement('div');
+  temp.innerHTML = text;
+  
+  
+  const nodes = Array.from(temp.childNodes);
+  
+  let currentIndex = 0;
+  let currentNodeIndex = 0;
+  
+  currentTypeTimer = setInterval(() => {
+    if (currentNodeIndex >= nodes.length) {
+      clearInterval(currentTypeTimer);
+      currentTypeTimer = null;
+      return;
+    }
+    
+    const node = nodes[currentNodeIndex];
+    
+    
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent;
+      if (currentIndex < text.length) {
+        dlgText.appendChild(document.createTextNode(text[currentIndex]));
+        currentIndex++;
+      } else {
+        currentIndex = 0;
+        currentNodeIndex++;
+      }
+    } 
+   
+    else if (node.nodeType === Node.ELEMENT_NODE) {
+      const clonedNode = node.cloneNode(false); 
+      dlgText.appendChild(clonedNode);
+      
+      const innerText = node.innerHTML || node.textContent;
+      let innerIndex = 0;
+
+      const innerTimer = setInterval(() => {
+        if (innerIndex < innerText.length) {
+          clonedNode.innerHTML += innerText[innerIndex];
+          innerIndex++;
+        } else {
+          clearInterval(innerTimer);
+        }
+      }, 60);
+      
+      currentNodeIndex++;   
+    }
+  }, 60);  
+}  
+
+
+const DOOR_CODE = ['0', '4', '3']; 
+let pressedKeys = new Set(); 
+
+
+function showDoorLock() {
+  const lock = document.getElementById('doorLock');
+  lock.style.display = 'flex';
+  
+  pressedKeys.clear();
+  
+  
+  document.querySelectorAll('.lock-btn').forEach(btn => {
+    btn.addEventListener('mousedown', (e) => handlePress(e.target.dataset.digit));
+    btn.addEventListener('mouseup', (e) => handleRelease(e.target.dataset.digit));
+    btn.addEventListener('mouseleave', (e) => handleRelease(e.target.dataset.digit));
+  });
+  
+  
+  document.addEventListener('keydown', handleKeyDown);
+  document.addEventListener('keyup', handleKeyUp);
+}
+
+function closeDoorLock() {
+  const lock = document.getElementById('doorLock');
+  lock.style.display = 'none';
+  
+  document.removeEventListener('keydown', handleKeyDown);
+  document.removeEventListener('keyup', handleKeyUp);
+}
+
+
+function handlePress(digit) {
+  pressedKeys.add(digit);
+  
+  
+  document.querySelectorAll(`.lock-btn[data-digit="${digit}"]`).forEach(btn => {
+    btn.classList.add('pressed');
+  });
+  
+  checkCode();
+}
+
+
+function handleRelease(digit) {
+  pressedKeys.delete(digit);
+  
+ 
+  document.querySelectorAll(`.lock-btn[data-digit="${digit}"]`).forEach(btn => {
+    btn.classList.remove('pressed');
+  });
+}
+
+
+function handleKeyDown(e) {
+  const digit = e.key;
+  if (/^[0-9]$/.test(digit) && !pressedKeys.has(digit)) {
+    handlePress(digit);
+  }
+}
+
+function handleKeyUp(e) {
+  const digit = e.key;
+  if (/^[0-9]$/.test(digit)) {
+    handleRelease(digit);
+  }
+}
+
+
+function checkCode() {
+  const status = document.querySelector('.lock-status');
+  
+  const isCorrect = DOOR_CODE.every(digit => pressedKeys.has(digit)) 
+                    && pressedKeys.size === DOOR_CODE.length;
+  
+  if (isCorrect) {
+    status.textContent = 'Дверь открыта!';
+    status.style.color = '#4ade80';
+    
+    setTimeout(() => {
+      closeDoorLock();
+      
+      
+      const cur = CONFIG.episode.id;
+      const idx = window.EP_ORDER.indexOf(cur);
+      const nextId = window.EP_ORDER[idx + 1];
+      
+      fadeOutAndLoadEpisode(nextId, idx); 
+    }, 1000);
+  }
+}
+
+const RX_STEPS = [
+  { id:'s1', lane:0, text:'Врач выписывает рецепт в МИС' },
+  { id:'s2', lane:0, text:'МИС формирует и учитывает электронный рецепт' },
+  { id:'s3', lane:1, text:'Сведения о рецепте регистрируются в федеральном реестре ЭМД' },
+  { id:'s4', lane:2, text:'Аптека находит рецепт и отпускает препарат' },
+  { id:'s5', lane:2, text:'Аптека передаёт сведения об отпуске в систему мониторинга' },
+  { id:'s6', lane:2, text:'Рецепт погашен' }
+];
+
+const RX_TRAPS = [
+  { id:'x1', text:'Передать диагноз пациента в реестр',
+    hint:'Реестр ЭМД хранит сведения, по которым нельзя определить состояние здоровья.' },
+  { id:'x2', text:'Аптека выписывает рецепт сама',
+    hint:'Рецепты формирует и учитывает медицинская организация через МИС.' },
+  { id:'x3', text:'Отпустить препарат без проверки рецепта',
+    hint:'Рецептурный препарат нельзя отпускать без проверки рецепта.' }
+];
+
+const RX_LANES = [
+  'Медицинская организация (МИС / ГИС региона)',
+  'Федеральный реестр ЭМД (ЕГИСЗ)',
+  'Аптека → система мониторинга (МДЛП)'
+];
+
+function showRxGame() {
+  if (document.getElementById('rxGame')) return;
+
+  const style = document.createElement('style');
+  style.id = 'rxStyle';
+  style.textContent = `
+    #rxGame{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.88);
+      display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box}
+    #rxGame .rx-box{width:min(980px,100%);color:#fff;font-family:inherit}
+    #rxGame h2{color:#ffd93b;margin:0 0 6px;text-transform:uppercase;letter-spacing:2px}
+    #rxGame .rx-sub{opacity:.8;font-size:14px;margin-bottom:12px}
+    #rxGame .rx-lane{display:flex;align-items:stretch;gap:8px;margin-bottom:8px;
+      border:1px solid rgba(255,217,59,.35);border-radius:10px;background:rgba(10,30,60,.35);padding:8px}
+    #rxGame .rx-lane-title{flex:0 0 150px;font-size:12px;color:#ffd93b;font-weight:700;
+      display:flex;align-items:center}
+    #rxGame .rx-slots{flex:1;display:flex;gap:8px;flex-wrap:wrap}
+    #rxGame .rx-slot{flex:1;min-width:160px;min-height:56px;border:2px dashed rgba(255,217,59,.55);
+      border-radius:8px;display:flex;align-items:center;justify-content:center;
+      text-align:center;font-size:13px;padding:6px;box-sizing:border-box;cursor:pointer;
+      position:relative}
+    #rxGame .rx-slot::before{content:attr(data-n);position:absolute;top:2px;left:6px;
+      font-size:11px;color:#ffd93b}
+    #rxGame .rx-slot.over{background:rgba(255,217,59,.15)}
+    #rxGame .rx-slot.ok{border-style:solid;border-color:#5cff9a;background:rgba(92,255,154,.12)}
+    #rxGame .rx-slot.bad{animation:rxShake .4s}
+    #rxGame .rx-pool{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;min-height:48px}
+    #rxGame .rx-card{background:#ffd93b;color:#0a0a0a;border-radius:8px;padding:8px 12px;
+      font-size:13px;font-weight:600;cursor:grab;user-select:none;max-width:260px}
+    #rxGame .rx-card.sel{outline:3px solid #fff}
+    #rxGame .rx-msg{min-height:40px;font-size:14px;color:#ffd93b}
+    #rxGame .rx-win{display:none;margin-top:10px}
+    @keyframes rxShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+    @media(max-width:640px){#rxGame .rx-lane{flex-direction:column}#rxGame .rx-lane-title{flex:none}}
+  `;
+  document.head.appendChild(style);
+
+  const root = document.createElement('div');
+  root.id = 'rxGame';
+  root.innerHTML = `
+    <div class="rx-box">
+      <h2>Эксперимент по электронным рецептам. Путь рецепта.</h2>
+      <div class="rx-sub">Перетащи карточки в узлы схемы (или нажми карточку, затем узел). Лишние карточки не нужны.</div>
+      <div class="rx-lanes"></div>
+      <div class="rx-pool"></div>
+      <div class="rx-msg"></div>
+      <button class="btn-primary rx-win" style="padding:12px 28px;background:#ffd93b;color:#0a0a0a;border:none;border-radius:6px;font-weight:700;cursor:pointer">Рецепт погашен. Дальше</button>
+    </div>`;
+  document.body.appendChild(root);
+
+  const lanesEl = root.querySelector('.rx-lanes');
+  const pool = root.querySelector('.rx-pool');
+  const msg = root.querySelector('.rx-msg');
+  const winBtn = root.querySelector('.rx-win');
+
+  let selected = null, mistakes = 0, filled = 0;
+
+  RX_LANES.forEach((title, li) => {
+    const lane = document.createElement('div');
+    lane.className = 'rx-lane';
+    lane.innerHTML = `<div class="rx-lane-title">${title}</div><div class="rx-slots"></div>`;
+    const slots = lane.querySelector('.rx-slots');
+
+    RX_STEPS.forEach((s, i) => {
+      if (s.lane !== li) return;
+      const slot = document.createElement('div');
+      slot.className = 'rx-slot';
+      slot.dataset.expect = s.id;
+      slot.dataset.n = i + 1;
+      slot.textContent = '?';
+      slot.onclick = () => selected && place(selected, slot);
+      slot.ondragover = e => { e.preventDefault(); slot.classList.add('over'); };
+      slot.ondragleave = () => slot.classList.remove('over');
+      slot.ondrop = e => {
+        e.preventDefault();
+        slot.classList.remove('over');
+        const id = e.dataTransfer.getData('text/plain');
+        const card = pool.querySelector(`[data-id="${id}"]`);
+        if (card) place(card, slot);
+      };
+      slots.appendChild(slot);
+    });
+    lanesEl.appendChild(lane);
+  });
+
+  [...RX_STEPS, ...RX_TRAPS]
+    .sort(() => Math.random() - 0.5)
+    .forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'rx-card';
+      card.draggable = true;
+      card.dataset.id = c.id;
+      card.textContent = c.text;
+      card.ondragstart = e => e.dataTransfer.setData('text/plain', c.id);
+      card.onclick = () => {
+        pool.querySelectorAll('.rx-card').forEach(x => x.classList.remove('sel'));
+        selected = selected === card ? null : card;
+        if (selected) card.classList.add('sel');
+      };
+      pool.appendChild(card);
+    });
+
+  function place(card, slot) {
+    if (slot.classList.contains('ok')) return;
+    const id = card.dataset.id;
+
+    if (id === slot.dataset.expect) {
+      slot.textContent = card.textContent;
+      slot.classList.add('ok');
+      card.remove();
+      selected = null;
+      filled++;
+      msg.textContent = 'Верно!';
+      try { playSfx('assets/audio/sfx_hover.mp3'); } catch (e) {}
+      if (filled === RX_STEPS.length) {
+        pool.innerHTML = '';
+        msg.textContent = mistakes === 0
+          ? 'Матрикс: Чисто, без единой ошибки. Алексей, можно запускать!'
+          : `Матрикс: Схема сошлась. Ошибок: ${mistakes}.`;
+        winBtn.style.display = 'inline-block';
+      }
+    } else {
+      mistakes++;
+      slot.classList.add('bad');
+      setTimeout(() => slot.classList.remove('bad'), 400);
+      const trap = RX_TRAPS.find(t => t.id === id);
+      msg.textContent = trap
+        ? 'Матрикс: ' + trap.hint
+        : 'Матрикс: Хороший шаг, но не сюда. Проверь порядок и дорожку.';
+    }
+  }
+
+  winBtn.onclick = () => {
+    closeRxGame();
+    state.dialogueIndex++;
+    save();
+    stepDialogue();
+  };
+}
+
+function closeRxGame() {
+  document.getElementById('rxGame')?.remove();
+  document.getElementById('rxStyle')?.remove();
+}
+
+function stepDialogue() {
+   const currentDialogue = DIALOGS[CONFIG.episode.id] || CONFIG.dialogue;
+  const node = currentDialogue ? currentDialogue[state.dialogueIndex] : null;
+ 
+  console.log('📍 stepDialogue вызван');
+  console.log('Эпизод:', CONFIG.episode.id);
+  console.log('Индекс:', state.dialogueIndex);
+  console.log('Node:', node);
+
+  if (node && node.type === 'arcadeGame') {
+  showArcadeGame();
+  return;
+}
+
+if (node && node.type === 'rxGame') {
+  console.log('🧩 Запуск игры с рецептом');
+  showRxGame();
+  return;
+}
+
+if (node && node.type === 'waitItem') {
+  if (state.taken.includes(node.itemId)) {
+    state.dialogueIndex++;
+    save();
+    stepDialogue();
+    return;
+  }
+  const item = CONFIG.objects.find(o => o.id === node.itemId && (!o.episode || o.episode === CONFIG.episode.id));
+  if (!item) {
+    console.error('waitItem: предмет не найден', node.itemId);
+    state.dialogueIndex++;
+    save();
+    stepDialogue();
+    return;
+  }
+  item.visible = true;
+  pendingItemId = node.itemId;
+  const dlg = document.getElementById('dialog');
+  if (dlg) dlg.style.setProperty('display', 'none', 'important');
+  renderObjects();
+  return;
+}
+
+  const dlgWrap = document.getElementById('dialog');
+  const dlgText = document.getElementById('dialogText');
+  const choices = document.getElementById('choices');
+  const portrait = document.getElementById('portrait');
+  
+  if (!node) {
+    
+    if (dlgWrap) dlgWrap.style.display = 'none';
+    if (typeof window.onEpisodeComplete === 'function') {
+      setTimeout(() => window.onEpisodeComplete(), 3000);
+    }
+    return;
+  }
+  
+  if (choices) choices.innerHTML = '';
+  
+  if (node.choices) {
+    typeText('Выбор…');
+    node.choices.forEach(ch => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = ch.text;
+      b.onclick = () => {
+        state.dialogueIndex = ch.goto;
+        save();
+        stepDialogue();
+      };
+      if (choices) choices.appendChild(b);
+    });
+    if (portrait) portrait.src = getMatrixFace();
+  } else {
+   
+    if (portrait) {
+      if (node.speaker === 'matrix') {
+        portrait.src = getMatrixFace();
+      } else if (node.portrait) {
+        portrait.src = node.portrait;  
+      } else {
+        portrait.src = getMatrixFace();  
+      }
+    }
+    if (dlgText) dlgText.innerHTML = '';
+
+    typeText(fillVars(node.text), node.textColor);
+  }
+
+}
+function showDialogue() {const dlg = document.getElementById('dialog');if (dlg) dlg.style.display = 'flex';state.dialogueIndex = 0;stepDialogue();}
+function showEpisodeTitle(){ const t=$('#epTitle'); $('#epTitleText').textContent = CONFIG.episode.title; t.classList.add('show'); setTimeout(()=>{ t.classList.remove('show'); }, 2000); }
+let drag={active:false, dx:0, dy:0, el:null, obj:null};
+function startDrag(e, obj, el){ drag.active=true; drag.el=el; drag.obj=obj; drag.dx=e.clientX - obj.x; drag.dy=e.clientY - obj.y; window.addEventListener('mousemove', onDrag); window.addEventListener('mouseup', stopDrag); }
+function onDrag(e) {
+  if(!drag.active) return;
+  
+  
+  const newX = e.clientX - drag.dx;
+  const newY = e.clientY - drag.dy;
+  
+ 
+  drag.el.style.left = newX + 'px';
+  drag.el.style.top = newY + 'px';
+  
+  
+}
+
+function stopDrag() {
+    if (!drag.active) return;
+    
+    if (state.editor) {
+        
+        const BASE_WIDTH = 1536;
+        const BASE_HEIGHT = 1024;
+        
+        const sceneWidth = CACHED_SCENE_WIDTH || window.innerWidth;
+        const sceneHeight = CACHED_SCENE_HEIGHT || window.innerHeight;
+        
+        const scaleX = sceneWidth / BASE_WIDTH;
+        const scaleY = sceneHeight / BASE_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+        
+        const actualWidth = BASE_WIDTH * scale;
+        const actualHeight = BASE_HEIGHT * scale;
+        
+        const offsetX = (sceneWidth - actualWidth) / 2;
+        const offsetY = (sceneHeight - actualHeight) / 2;
+        
+       
+        const screenX = parseInt(drag.el.style.left);
+        const screenY = parseInt(drag.el.style.top);
+        
+        
+        const baseX = Math.round((screenX - offsetX) / scale);
+        const baseY = Math.round((screenY - offsetY) / scale);
+        
+        
+        drag.obj.x = baseX;
+        drag.obj.y = baseY;
+        
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log(`Предмет перемещён: ${drag.obj.id}`);
+        console.log(`   Экранные координаты: (${screenX}, ${screenY})`);
+        console.log(`   Базовые координаты: (${baseX}, ${baseY})`);
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log('Скопируй в код:');
+        console.log(`   x: ${baseX},`);
+        console.log(`   y: ${baseY},`);
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    }
+    
+    drag.active = false;
+    window.removeEventListener('mousemove', onDrag);
+    window.removeEventListener('mouseup', stopDrag);
+}
+
+function stopDrag(){ if(!drag.active) return; drag.active=false; window.removeEventListener('mousemove', onDrag); window.removeEventListener('mouseup', stopDrag); }
+function openMenu(){const m = document.getElementById('mainMenu');m.hidden = false;document.body.classList.add('menu-open');playMenuMusic();}
+function closeMenu() {
+    state.dialogueIndex = 0;
+    
+    const m = document.getElementById('mainMenu');
+    m.style.display = 'none';
+    m.hidden = true;
+    document.body.classList.remove('menu-open');
+    
+    loadScene();
+    
+
+    setTimeout(() => {
+        cacheSceneDimensions(); 
+        renderObjects();
+        
+        const dlg = document.getElementById('dialog');
+        if (dlg) {
+            dlg.style.cssText = 'position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex !important; visibility: visible !important; z-index: 35;';
+            stepDialogue();
+        }
+    }, 500);
+
+    playEpisodeMusic(CONFIG.episode.music);
+    showEpisodeTitle();
+    
+   wireUI();
+}
+
+
+const PERSONA_ORDER = ['classic','grinch','drunk', 'catwoman', 'pickle'];
+function openPersonaCarousel(){const cur = state.persona || 'classic'; let idx = Math.max(0, PERSONA_ORDER.indexOf(cur));const modal = document.createElement('div'); modal.className='main-menu';modal.style.background = "center / cover no-repeat url('assets/img/skins.jpeg')";const card = document.createElement('div'); card.className='menu-card'; 
+card.style.width = 'min(900px, 94vw)';
+card.style.maxWidth = '900px';
+card.innerHTML = `
+  <h1 style="text-align:center">Персонализация</h1>
+  <div style="position:relative;display:flex;align-items:flex-end;justify-content:center;height:72vh;min-height:460px;overflow:hidden">
+    <img id="pCenter" style="height:100%;width:auto;max-width:100%;object-fit:contain;">
+    <button id="pPrev" class="btn" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:28px;padding:18px 24px">&larr;</button>
+    <button id="pNext" class="btn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:28px;padding:18px 24px">&rarr;</button>
+  </div>
+  <div id="pName" style="text-align:center;font-weight:700;font-size:22px;margin-top:10px"></div>
+  <div style="display:flex;justify-content:center;gap:16px;margin-top:14px">
+    <button id="pChoose" class="btn" style="font-size:20px;padding:16px 36px">Выбрать</button>
+    <button id="pClose" class="btn" style="font-size:20px;padding:16px 36px">Закрыть</button>
+  </div>`;
+  modal.appendChild(card); document.body.appendChild(modal);
+const pCenter = card.querySelector('#pCenter');
+const pName = card.querySelector('#pName');
+function at(i){ return CONFIG.persona.options[PERSONA_ORDER[(i+PERSONA_ORDER.length)%PERSONA_ORDER.length]]; }
+function render(playSfx = true){
+  const mid = at(idx);
+  pCenter.src = mid.portrait;
+  pName.textContent = `${mid.name}`;
+  if (playSfx && mid.sfx) { try{ new Audio(mid.sfx).play().catch(()=>{}); }catch{} }
+}
+render(true);
+card.querySelector('#pPrev').onclick = ()=>{ idx--; render(true); };
+card.querySelector('#pNext').onclick = ()=>{ idx++; render(true); };
+card.querySelector('#pChoose').onclick = ()=>{
+  const choice = PERSONA_ORDER[(idx+PERSONA_ORDER.length)%PERSONA_ORDER.length];
+  state.persona = choice; save();
+  alert(CONFIG.persona.options[choice].desc || 'Выбран облик.');
+  modal.remove();
+};
+card.querySelector('#pClose').onclick = ()=> modal.remove();
+}
+function openInventoryModal() {
+    console.log('Открытие инвентаря');
+    
+    
+    let modal = document.querySelector('.main-menu.inventory-modal');
+    if (modal) {
+        console.log('Инвентарь уже открыт');
+        return;
+    }
+    
+    
+    modal = document.createElement('div');
+    modal.className = 'main-menu inventory-modal'; 
+    
+    const card = document.createElement('div');
+    card.className = 'menu-card';
+    card.style.maxWidth = '620px';
+    card.innerHTML = `
+        <h1>Дипломат</h1>
+        <div id="invModalGrid" class="grid" style="background:#2a1f14 url('assets/img/diplomat_leather.jpg') center/cover no-repeat;border:4px solid #3b2a1a;border-radius:16px;padding:12px"></div>
+    `;
+    
+    const close = document.createElement('button');
+    close.className = 'btn';
+    close.textContent = 'Закрыть';
+    close.onclick = () => {
+        console.log('🚪 Закрытие инвентаря');
+        modal.remove();
+    };
+    
+    card.appendChild(close);
+    modal.appendChild(card);
+    document.body.appendChild(modal);
+    
+    
+    const g = card.querySelector('#invModalGrid');
+    const cells = CONFIG.inventory.cols * CONFIG.inventory.rows;
+    for (let i = 0; i < cells; i++) {
+        const c = document.createElement('div');
+        c.className = 'cell';
+        g.appendChild(c);
+    }
+    
+    CONFIG.objects.filter(o => state.taken.includes(o.id)).forEach((o, idx) => {
+        const cell = g.children[idx];
+        if (!cell) return;
+        const im = document.createElement('img');
+        im.src = o.img;
+        cell.appendChild(im);
+    });
+    
+    console.log('Инвентарь открыт');
+}
+
+
+
+function openEpisodesModal(){const modal=document.createElement('div'); modal.className='main-menu';const card=document.createElement('div'); card.className='menu-card'; card.style.maxWidth='560px';card.innerHTML = `<h1>Эпизоды</h1><div id="epsList" class="menu-grid"></div>`;const list = card.querySelector('#epsList');CONFIG.episodesList.forEach(ep=>{const b=document.createElement('button'); b.className='btn'; b.textContent=ep.title + (ep.unlocked?'':' 🔒');b.onclick = ()=>{if (!ep.unlocked) { alert('Эпизод ещё не разблокирован'); return; }CONFIG.episode.id = ep.id;CONFIG.episode.title = ep.title;CONFIG.dialogue = DIALOGS[ep.id] || DIALOGS.ep1;save(); modal.remove(); closeMenu();};list.appendChild(b);});const close=document.createElement('button'); close.className='btn'; close.textContent='Закрыть'; close.onclick=()=>modal.remove();card.appendChild(close); modal.appendChild(card); document.body.appendChild(modal);}
+function openAbout(){const modal=document.createElement('div'); modal.className='main-menu';const card=document.createElement('div'); card.className='menu-card';card.innerHTML = `<h1>Об авторе</h1><p>Никита Олюшин — аналитик в ТГ «Фарма».</p><p>Для связи: <a href="https://t.me/himyusernameis" target="_blank" style="color:#ffd93b; text-decoration:none;">@himyusernameis</a> (Telegram).</p><p>Донаты не принимаются ни в каком виде, <u>ни под каким предлогом</u></p>`;const close=document.createElement('button'); close.className='btn'; close.textContent='Закрыть'; close.onclick=()=>modal.remove();card.appendChild(close); modal.appendChild(card); document.body.appendChild(modal);}
+
+
+
+const DISCLAIMER_TEXT = `⚠️  ДИСКЛЕЙМЕР  ⚠️ 
+
+Это произведение является вымышленным.
+Все персонажи, события и названия — плод воображения автора.
+
+Любые совпадения с реальными людьми, организациями 
+или событиями являются случайными.
+
+Продолжая игру, вы подтверждаете, что ознакомлены
+с данным предупреждением и согласны с тезисами.
+
+Любые провокации будут табуироваться. 
+
+Приятных новогодних приключений!`;
+
+
+function typeWriter(element, text, speed = 30) {
+    return new Promise((resolve) => {
+        let i = 0;
+        element.innerHTML = '';
+        
+       
+        const html = text.replace(/\n/g, '<br>');
+        
+        function type() {
+            if (i < html.length) {
+                element.innerHTML = html.substring(0, i + 1);
+                i++;
+                setTimeout(type, speed);
+            } else {
+                resolve();
+            }
+        }
+        
+        type();
+    });
+}
+
+
+
+function saveResultToFirebase() {
+  
+  if (state.score <= 0) {
+    console.log('⏭️ Пропуск: нет очков для сохранения');
+    return;
+  }
+  
+  if (!state.nickname || state.nickname.trim() === '') {
+    console.error('❌ Никнейм не указан!');
+    return;
+  }
+
+  console.log('💾 Ищу запись для никнейма:', state.nickname);
+
+ 
+  database.ref(LEADERBOARD_PATH)
+    .orderByChild('nickname')
+    .equalTo(state.nickname)
+    .once('value')
+    .then((snapshot) => {
+      const result = {
+        nickname: state.nickname,
+        score: state.score,
+        itemsCollected: state.taken.length,
+        timestamp: Date.now(),
+        date: new Date().toLocaleString('ru-RU')
+      };
+
+console.log('SAVE CALL', state.score)
+
+      if (snapshot.exists()) {
+       
+        let existingKey = null;
+        let existingScore = 0;
+
+        snapshot.forEach((child) => {
+          existingKey = child.key;
+          existingScore = child.val().score || 0;
+        });
+
+        if (state.score > existingScore) {
+         
+          console.log(`🔄 Обновляю рекорд: ${existingScore} → ${state.score}`);
+          database.ref(`${LEADERBOARD_PATH}/${existingKey}`).update(result)
+            .then(() => console.log('✅ Рекорд обновлён!'))
+            .catch(err => console.error('❌ Ошибка обновления:', err));
+        } else {
+          console.log(`⏭️ Рекорд не побит (текущий: ${existingScore}, новый: ${state.score})`);
+        }
+      } else {
+        
+        console.log('➕ Создаю новую запись');
+        database.ref(LEADERBOARD_PATH).push(result)
+          .then(() => console.log('✅ Результат сохранён!'))
+          .catch(err => console.error('❌ Ошибка сохранения:', err));
+      }
+    })
+    .catch((error) => {
+      console.error('❌ Ошибка поиска:', error);
+    });
+}
+
+
+function loadLeaderboard() {
+  console.log('📊 Загружаю таблицу лидеров...');
+
+  database.ref(LEADERBOARD_PATH)
+    .orderByChild('score')
+    .limitToLast(30)  
+    .once('value')
+    .then((snapshot) => {
+      const leaders = [];
+      
+      snapshot.forEach((childSnapshot) => {
+        leaders.push(childSnapshot.val());
+      });
+
+     
+      leaders.reverse();
+
+      console.log('✅ Загружено игроков:', leaders.length);
+      displayLeaderboard(leaders);
+    })
+    .catch((error) => {
+      console.error('❌ Ошибка загрузки:', error);
+      alert('Ошибка загрузки таблицы: ' + error.message);
+    });
+}
+
+function displayLeaderboard(leaders) {
+
+  let leaderboardDiv = document.getElementById('leaderboardContent');
+  
+  if (!leaderboardDiv) {
+    console.error('❌ Элемент leaderboardContent не найден!');
+    return;
+  }
+
+  if (leaders.length === 0) {
+    leaderboardDiv.innerHTML = '<p style="text-align:center; color:#888;">Пока нет результатов</p>';
+    return;
+  }
+
+  let html = '<table style="width:100%; color:var(--text); border-collapse: collapse;">';
+  html += '<thead><tr style="border-bottom: 2px solid var(--neon);">';
+  html += '<th style="padding:10px; text-align:left;">Место</th>';
+  html += '<th style="padding:10px; text-align:left;">Никнейм</th>';
+  html += '<th style="padding:10px; text-align:center;">Очки</th>';
+  html += '<th style="padding:10px; text-align:center;">Предметов</th>';
+  html += '<th style="padding:10px; text-align:right;">Дата</th>';
+  html += '</tr></thead><tbody>';
+
+  leaders.forEach((leader, index) => {
+    const place = index + 1;
+    const medal = place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : place;
+    
+    html += `<tr style="border-bottom: 1px solid rgba(255,217,59,0.2);">`;
+    html += `<td style="padding:10px; font-size:20px;">${medal}</td>`;
+    html += `<td style="padding:10px; color:var(--neon);">${leader.nickname}</td>`;
+    html += `<td style="padding:10px; text-align:center; font-weight:bold;">${leader.score}</td>`;
+    html += `<td style="padding:10px; text-align:center;">${leader.itemsCollected}</td>`;
+    html += `<td style="padding:10px; text-align:right; font-size:12px; color:#888;">${leader.date}</td>`;
+    html += `</tr>`;
+  });
+
+  html += '</tbody></table>';
+  leaderboardDiv.innerHTML = html;
+}
+
+
+function load() {
+    const s = localStorage.getItem('noirGameState');
+    if (!s) return;
+    
+    try {
+        const loaded = JSON.parse(s);
+        state.taken = loaded.taken || [];
+        state.score = loaded.score || 0;
+        state.dialogueIndex = loaded.dialogueIndex || 0;
+        state.disclaimerShown = loaded.disclaimerShown || false;
+    } catch (e) {
+        console.warn('Не удалось загрузить сохранение', e);
+    }
+}
+
+
+load();
+
+
+let safeCombination = [6, 7, 5]; 
+let currentPosition = 0; 
+let userCombination = [0, 0, 0]; 
+
+
+function openSafeCrackGame() {
+    console.log('🔓 Открываю мини-игру взлома сейфа');
+    
+    const overlay = document.getElementById('safeCrackOverlay');
+    if (!overlay) {
+        console.error('❌ Элемент #safeCrackOverlay не найден!');
+        return;
+    }
+    
+    overlay.style.display = 'flex';
+    
+   
+    currentPosition = 0;
+    userCombination = [0, 0, 0];
+    
+    updateDigitDisplays();
+    highlightActiveDigit();
+    
+    
+    setupSafeGameEvents();
+}
+
+
+function setupSafeGameEvents() {
+    console.log('⚙️ Настройка событий мини-игры');
+    
+    
+    document.querySelectorAll('.disk-arrow').forEach(arrow => {
+        arrow.onclick = (e) => {
+            e.stopPropagation();
+            const diskIndex = parseInt(arrow.dataset.disk);
+            const isUp = arrow.classList.contains('disk-up');
+            
+            console.log(`🔼 Стрелка ${isUp ? 'вверх' : 'вниз'} для диска ${diskIndex}`);
+            
+            changeDiskValue(diskIndex, isUp ? 1 : -1);
+            
+            
+        };
+    });
+    
+    
+    document.querySelectorAll('.digit-display').forEach((digit, index) => {
+        digit.onclick = () => {
+            console.log('🔘 Выбрана позиция:', index);
+            currentPosition = index;
+            highlightActiveDigit();
+           
+        };
+    });
+    
+    
+    const submitBtn = document.getElementById('safeCrackSubmit');
+    if (submitBtn) {
+        submitBtn.onclick = () => {
+            console.log('🔘 Нажата кнопка "Открыть"');
+            checkSafeCombination();
+        };
+    }
+    
+    
+    const closeBtn = document.getElementById('safeCrackClose');
+    if (closeBtn) {
+        closeBtn.onclick = () => {
+            console.log('🔘 Нажата кнопка "Закрыть"');
+            closeSafeCrackGame();
+        };
+    }
+    
+   
+    const overlay = document.getElementById('safeCrackOverlay');
+    overlay.onclick = (e) => {
+        if (e.target === overlay) {
+            closeSafeCrackGame();
+        }
+    };
+}
+
+
+function changeDiskValue(diskIndex, delta) {
+    userCombination[diskIndex] = (userCombination[diskIndex] + delta + 10) % 10;
+    updateDigitDisplays();
+    console.log('📊 Комбинация:', userCombination);
+}
+
+
+function closeSafeCrackGame() {
+    console.log('❌ Закрываю мини-игру');
+    document.getElementById('safeCrackOverlay').style.display = 'none';
+}
+
+
+function updateDigitDisplays() {
+    document.getElementById('digit1').textContent = userCombination[0];
+    document.getElementById('digit2').textContent = userCombination[1];
+    document.getElementById('digit3').textContent = userCombination[2];
+}
+
+
+function highlightActiveDigit() {
+    const digits = document.querySelectorAll('.digit-display');
+    
+    digits.forEach((digit, index) => {
+        if (index === currentPosition) {
+            digit.classList.add('active');
+        } else {
+            digit.classList.remove('active');
+        }
+    });
+}
+
+
+function checkSafeCombination() {
+    console.log('🔍 Проверка комбинации:', userCombination, 'vs', safeCombination);
+    
+    const isCorrect = userCombination.every((digit, index) => digit === safeCombination[index]);
+    
+    if (isCorrect) {
+        console.log('✅ ПРАВИЛЬНАЯ КОМБИНАЦИЯ!');
+        onSafeCracked();
+    } else {
+        console.log('❌ Неправильная комбинация');
+        
+        // Тряска окна
+        const window = document.querySelector('.safeCrack-window');
+        window.classList.add('shake');
+        
+        // Звук отказа
+       
+        
+        setTimeout(() => {
+            window.classList.remove('shake');
+        }, 400);
+    }
+}
+
+
+function onSafeCracked() {
+    console.log('✅ Сейф взломан!');
+    if (state.safeCracked) {
+        console.log('⚠️ Сейф уже был взломан, пропускаем повторный вызов');
+        return;
+    }
+    console.log('📍 Текущий эпизод:', CONFIG.episode.id);
+    console.log('💾 state.dialogueIndex:', state.dialogueIndex);
+    console.log('📊 CONFIG.dialogue.length:', CONFIG.dialogue.length);
+    
+ 
+    state.safeCracked = true;
+    save();
+    
+   
+    closeSafeCrackGame();
+    
+   
+    const safeObj = CONFIG.objects.find(obj => obj.id === 'safe' && obj.episode === 'ep6');
+    if (safeObj) {
+        safeObj.img = 'assets/img/vault_open3.png';
+       
+    safeObj.scale = 1.1; 
+    console.log('🔄 Сейф открыт, scale установлен:', safeObj.scale);
+
+    }
+    
+    
+    
+const condomObj = CONFIG.objects.find(
+  obj => obj.id === 'Контроцептив' && obj.episode === 'ep6'
+);
+if (condomObj) {
+  condomObj.visible = true; 
+}
+
+    
+    
+    renderObjects();
+
+   
+    
+    alert('Сейф открыт! Внутри лежит контрацептив...');
+      playSfx('assets/audio/sfx_you_win.mp3');
+
+
+if (CONFIG.episode.id === 'ep6') {
+  console.log('🔁 Сейф взломан, запускаем переход на эпизод 7');
+  
+  setTimeout(() => {
+    window.onEpisodeComplete();
+  }, 7000); 
+}
+
+}
+
+
+
+function initSafeCrackEvents() {
+    // Скролл на колесе
+    const diskWheel = $('#diskWheel');
+    if (diskWheel) {
+        diskWheel.addEventListener('wheel', handleDiskScroll, { passive: false });
+        diskWheel.addEventListener('click', selectNextPosition);
+    }
+    
+    // Кнопка "Открыть"
+    const submitBtn = $('#safeCrackSubmit');
+    if (submitBtn) {
+        submitBtn.addEventListener('click', checkSafeCombination);
+    }
+    
+    // Кнопка "Закрыть"
+    const closeBtn = $('#safeCrackClose');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeSafeCrackGame);
+    }
+    
+    // Закрытие по клику на overlay
+    const overlay = $('#safeCrackOverlay');
+    if (overlay) {
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                closeSafeCrackGame();
+            }
+        });
+    }
+}
+
+
+const ARCADE = { duration: 20, total: 60, spawnEvery: 280 };
+let arcadeActive = false;
+let pendingItemId = null;
+
+function loadArcadeImg(src){
+  return new Promise(res => {
+    if (!src) return res(null);
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+
+async function showArcadeGame(){
+  if (arcadeActive) return;
+  arcadeActive = true;
+
+  const dlg = document.getElementById('dialog');
+  if (dlg) dlg.style.setProperty('display', 'none', 'important');
+  document.querySelectorAll('#scene .obj').forEach(n => n.style.visibility = 'hidden');
+
+  const opt = CONFIG.persona.options[state.persona] || CONFIG.persona.options.classic;
+  const [catImg, fruitImg] = await Promise.all([
+    loadArcadeImg(opt.back),
+    loadArcadeImg(opt.fruit || 'assets/img/tangerine.png')
+  ]);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = window.innerWidth, H = window.innerHeight;
+  const cv = document.createElement('canvas');
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;z-index:9000;cursor:none;`;
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const fruitSize = Math.round(H * 0.08);
+  const catH = Math.round(H * 0.26);
+  const catW = catImg ? Math.round(catH * catImg.width / catImg.height) : Math.round(catH * 0.8);
+  const cat = { x: W / 2, y: H - catH - 8, w: catW, h: catH };
+
+  let mouseX = W / 2;
+  const onMove = e => { mouseX = e.clientX; };
+  window.addEventListener('mousemove', onMove);
+
+  const fruits = [];
+  let spawned = 0, caught = 0, pulse = 0, nextSpawn = 0;
+  let startT = null, last = null, finished = false;
+
+  function spawn(){
+    const half = fruitSize / 2;
+    fruits.push({
+      x: half + Math.random() * (W - fruitSize),
+      y: -half,
+      vy: H * (0.55 + Math.random() * 0.35),
+      rot: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 4
+    });
+    spawned++;
+  }
+
+  function drawText(txt, x, y, size, color){
+    ctx.font = `900 ${size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = Math.max(4, size / 12);
+    ctx.strokeStyle = '#000';
+    ctx.strokeText(txt, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(txt, x, y);
+  }
+
+  function drawCat(){
+    const left = cat.x - cat.w / 2;
+    if (catImg) { ctx.drawImage(catImg, left, cat.y, cat.w, cat.h); return; }
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.ellipse(cat.x, cat.y + cat.h * 0.6, cat.w / 2, cat.h * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cat.x, cat.y + cat.h * 0.3, cat.w * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawFruit(f){
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.rot);
+    if (fruitImg) {
+      ctx.drawImage(fruitImg, -fruitSize / 2, -fruitSize / 2, fruitSize, fruitSize);
+    } else {
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.arc(0, 0, fruitSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function cleanup(){
+    cv.remove();
+    document.querySelectorAll('#scene .obj').forEach(n => n.style.visibility = '');
+    if (dlg) dlg.style.setProperty('display', 'flex', 'important');
+    arcadeActive = false;
+    state.dialogueIndex++;
+    save();
+    stepDialogue();
+  }
+
+  function finish(){
+    finished = true;
+    window.removeEventListener('mousemove', onMove);
+    state.discount = caught;
+    localStorage.setItem('discount', String(caught));
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    drawText('Время вышло!', W / 2, H * 0.4, Math.round(H * 0.09), '#ffffff');
+    drawText(`Скидка: -${caught}%`, W / 2, H * 0.55, Math.round(H * 0.14), '#ffd93b');
+    setTimeout(cleanup, 2200);
+  }
+
+  function frame(ts){
+    if (finished) return;
+    if (startT === null) { startT = ts; last = ts; }
+    const dt = Math.min((ts - last) / 1000, 0.05);
+    last = ts;
+    const elapsed = (ts - startT) / 1000;
+
+    cat.x += (mouseX - cat.x) * Math.min(1, dt * 18);
+    cat.x = Math.max(cat.w / 2, Math.min(W - cat.w / 2, cat.x));
+
+    if (spawned < ARCADE.total && ts >= nextSpawn) {
+      spawn();
+      nextSpawn = ts + ARCADE.spawnEvery * (0.7 + Math.random() * 0.6);
+    }
+
+    const zoneL = cat.x - cat.w * 0.4, zoneR = cat.x + cat.w * 0.4;
+    const zoneT = cat.y + cat.h * 0.05, zoneB = cat.y + cat.h * 0.6;
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
+      f.y += f.vy * dt;
+      f.rot += f.vr * dt;
+      if (f.x > zoneL && f.x < zoneR && f.y + fruitSize / 2 >= zoneT && f.y <= zoneB) {
+        fruits.splice(i, 1);
+        caught++;
+        pulse = 1;
+      } else if (f.y - fruitSize / 2 > H) {
+        fruits.splice(i, 1);
+      }
+    }
+    pulse = Math.max(0, pulse - dt * 4);
+
+    ctx.clearRect(0, 0, W, H);
+    fruits.forEach(drawFruit);
+    drawCat();
+
+    const secLeft = Math.max(0, Math.ceil(ARCADE.duration - elapsed));
+    ctx.textAlign = 'left';
+    ctx.font = '800 36px system-ui, sans-serif';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#000';
+    ctx.strokeText(`0:${String(secLeft).padStart(2, '0')}`, 24, 52);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`0:${String(secLeft).padStart(2, '0')}`, 24, 52);
+
+    if (caught > 0) {
+      drawText(`-${caught}%`, W / 2, H * 0.18, Math.round(H * 0.12 * (1 + pulse * 0.25)), '#ffd93b');
+    }
+
+    if (elapsed >= ARCADE.duration || (spawned >= ARCADE.total && fruits.length === 0)) {
+      finish();
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+
+function wireUI() {
+   
+    const btnContinue = document.getElementById('btnContinue');
+    if (btnContinue) {
+    btnContinue.onclick = () => {
+  const nickInput = document.getElementById('nickname');
+  const n = (nickInput?.value || state.nickname || 'Player').trim();
+  if (!validNick(n)) return alert('Ник: латиница/цифры/_ , 3–16');
+  state.nickname = n;
+  load();
+  save();
+  openEpisodePicker();
+};
+    }
+    
+    const btnNew = document.getElementById('btnNew');
+if (btnNew) {
+  btnNew.onclick = async () => {
+    if (!confirm('Начать новую игру?')) return;
+    
+    
+    const nickInput = document.getElementById('nickname');
+    const n = (nickInput?.value || state.nickname || 'Player').trim();
+    if (!validNick(n)) return alert('Ник: латиница/цифры/_ , 3–16');
+    
+    console.log('🎮 Новая игра начата');
+    
+    
+    state.nickname = n;
+    state.score = 0;
+    state.taken = [];
+    state.dialogueIndex = 0;
+    state.disclaimerShown = false;
+    state.scene = 'ep1';
+
+    CONFIG.episode = {
+      id: 'ep1',
+      title: 'Эпизод 1',
+      bg: 'assets/img/chz_outside.jpeg',
+      music: 'assets/audio/music_ep1.mp3'
+    };
+    CONFIG.dialogue = DIALOGS.ep1;
+    
+    save();
+    buildInventory();        
+    loadScene();
+    renderObjects();
+    closeMenu();
+
+     await showDisclaimer();
+  };
+}
+  
+    
+    initSafeCrackEvents();
+    
+    const btnPersona = document.getElementById('btnPersona');
+    if (btnPersona) {
+        btnPersona.onclick = openPersonaCarousel;
+    }
+    
+    const btnInv = document.getElementById('btnInventory');
+    if (btnInv) {
+        btnInv.onclick = () => {
+            console.log('🎒 Клик по инвентарю');
+            openInventoryModal();
+        };
+    }
+    
+    const btnAbout = document.getElementById('btnAbout');
+    if (btnAbout) {
+        btnAbout.onclick = openAbout;
+    }
+    
+    const btnEditor = document.getElementById('btnEditor');
+    if (btnEditor) {
+        btnEditor.onclick = (e) => {
+            state.editor = !state.editor;
+            e.target.textContent = `Редактор позиций: ${state.editor ? 'вкл' : 'выкл'}`;
+        };
+    }
+    
+    
+    window.addEventListener('click', (e) => {
+      
+        if (e.target.closest('.btn') || e.target.closest('.ctx') || e.target.closest('.obj')) {
+            return;
+        }
+        closeContext();
+    });
+    
+    const btnInvToggle = document.getElementById('btnInvToggle');
+    if (btnInvToggle) {
+        btnInvToggle.onclick = () => {
+            const inv = document.getElementById('inv');
+            inv.classList.toggle('open');
+        };
+    }
+    
+    const btnMenu = document.getElementById('btnMenu');
+    if (btnMenu) {
+        btnMenu.onclick = () => {
+            const dlg = document.getElementById('dialog');
+            if (dlg) dlg.style.display = 'none';
+            
+            const m = document.getElementById('mainMenu');
+            m.style.display = 'grid';
+            m.hidden = false;
+            document.body.classList.add('menu-open');
+            
+            music.pause();
+            playMenuMusic();
+        };
+    }
+const btnLeaders = document.getElementById('btnLeaders');
+if (btnLeaders) {
+  btnLeaders.addEventListener('click', openLeaderboard);
+  console.log('✅ Кнопка "Таблица лидеров" подключена');
+}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    wireUI();
+});
+
+
+    
+   
+
+
+
+let soundEnabled = true;
+document.getElementById('btnSound')?.addEventListener('click', (e) => {
+  soundEnabled = !soundEnabled;
+  music.volume = soundEnabled ? 0.6 : 0;
+  e.target.textContent = soundEnabled ? '🔊' : '🔇';
+});
+
+function init(){document.body.classList.add('menu-open');loadScene(); buildInventory(); renderObjects();wireUI();openMenu();}
+document.addEventListener('DOMContentLoaded', init);
+
+let dialogueReady = false;
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#dialog') && !e.target.closest('.btn') && !e.target.closest('.choices')) {
+    const node = CONFIG.dialogue[state.dialogueIndex];
+    if (node && !node.choices) {
+      state.dialogueIndex++;
+      save();
+      stepDialogue();
+    }
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !document.body.classList.contains('menu-open') && !arcadeActive && !pendingItemId) {
+    e.preventDefault();
+    
+    const node = CONFIG.dialogue[state.dialogueIndex];
+    if (!node || node.choices) return;
+    
+   
+    if (currentTypeTimer) {
+      clearInterval(currentTypeTimer);
+      currentTypeTimer = null;
+      const dlgText = document.getElementById('dialogText');
+      if (dlgText) dlgText.innerHTML = fillVars(node.text);
+
+    } else {
+      
+      state.dialogueIndex++;
+      save();
+      stepDialogue();
+    }
+  }
+});
+
+
+
+function checkEpisode6Complete() {
+  const allDialoguesHeard = state.dialogueIndex >= CONFIG.dialogue.length;
+  const safeCracked = !!state.safeCracked;
+
+  console.log('🔍 Проверка эпизода 6:', {
+    allDialoguesHeard,
+    safeCracked,
+    dlgIndex: state.dialogueIndex,
+    totalDlg: CONFIG.dialogue.length
+  });
+
+  if (!allDialoguesHeard) {
+    return false;
+  }
+
+  if (allDialoguesHeard && !safeCracked) {
+
+  alert('Матрикс: Я обязан вскрыть этот сейф и узнать, что там находится.'); 
+  return false;
+}
+
+
+  return true;
+}
+
+// Автопереход между эпизодами
+window.EP_ORDER = ['ep1','ep2','ep3','ep4','ep5','ep6','ep7','ep8'];
+
+
+
+window.onEpisodeComplete = function(){
+  console.log('🎬 Episode complete! Current:', CONFIG.episode.id);
+
+  const cur = CONFIG.episode.id;
+  const idx = window.EP_ORDER.indexOf(cur);
+  const nextId = window.EP_ORDER[idx + 1];
+
+  console.log('➡️ Next episode:', nextId);
+
+  if (!nextId) {
+  console.log('🎉 Игра завершена! Показываю открытку');
+  showCardButton();
+  return;
+}
+
+  if (cur === 'ep6') {
+    console.log('⏳ Ждём 5 секунд перед переходом на ep7...');
+    setTimeout(() => {
+      fadeOutAndLoadEpisode(nextId, idx);
+    }, 5000);
+
+    return;
+  }
+
+  fadeOutAndLoadEpisode(nextId, idx);
+};
+
+
+function loadNextEpisode(nextId, idx) {
+  if (nextId && DIALOGS[nextId]) {
+    console.log('✅ Переход на эпизод:', nextId);
+    
+    const epEntry = CONFIG.episodesList.find(e => e.id === nextId);
+    if (epEntry) epEntry.unlocked = true;
+    
+    CONFIG.episode.id = nextId;
+    CONFIG.episode.title = `Эпизод ${idx + 2}`;
+    CONFIG.episode.bg = EPISODE_BACKGROUNDS[nextId] || 'assets/img/hall_back.png';
+    CONFIG.episode.music = EPISODE_MUSIC[nextId] || 'assets/audio/music_ep1.mp3';
+    CONFIG.dialogue = DIALOGS[nextId];
+    
+    console.log('📦 CONFIG обновлён:', CONFIG.episode);
+    
+    state.dialogueIndex = 0;
+    save();
+    
+    loadScene();
+    renderObjects();
+    playEpisodeMusic(CONFIG.episode.music);
+    showEpisodeTitle();
+    
+    setTimeout(() => {
+      console.log('💬 Показываю диалог через 500мс');
+      renderObjects();
+      const dlg = document.getElementById('dialog');
+      if (dlg) {
+        dlg.style.cssText = 'position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex !important; visibility: visible !important; z-index: 35;';
+      }
+      stepDialogue();
+    }, 500);
+  } else {
+    console.log('❌ Нет следующего эпизода или диалога');
+  }
+}
+
+
+
+
+// Конфигурация всех эпизодов
+if(typeof window.EPCONFIG === 'undefined'){
+  window.EPCONFIG = {
+    ep1: { 
+      id:'ep1', 
+      title:'Эпизод 1', 
+      bg:'assets/img/hallback.png', 
+      music:'assets/audio/music_ep1.mp3', 
+      dlg: DIALOGS.ep1 
+    },
+    ep2: { 
+      id:'ep2', 
+      title:'Эпизод 2', 
+      bg:'assets/img/lyuba_pic3.png', 
+      music:'assets/audio/music_ep1.mp3', 
+      dlg: DIALOGS.ep2 
+    },
+    ep3: { 
+      id:'ep3', 
+      title:'Эпизод 3', 
+      bg:'assets/img/kitchen.png', 
+      music:'assets/audio/music_ep1.mp3', 
+      dlg: DIALOGS.ep3 
+    },
+    ep4: { 
+      id:'ep4', 
+      title:'Эпизод 4', 
+      bg:'assets/img/security.png', 
+      music:'assets/audio/music_ep1.mp3', 
+      dlg: DIALOGS.ep4 
+    },
+    ep5: { 
+      id:'ep5', 
+      title:'Эпизод 5', 
+      bg:'assets/img/king_filipp.png', 
+      music:'assets/audio/music_ep2.mp3', 
+      dlg: DIALOGS.ep5 
+    },
+    ep6: { 
+      id:'ep6', 
+      title:'Эпизод 6', 
+      bg:'assets/img/willi_back2.png', 
+      music:'assets/audio/music_ep3.mp3', 
+      dlg: DIALOGS.ep6 
+    },
+    ep7: { 
+      id:'ep7', 
+      title:'Эпизод 7', 
+      bg:'assets/img/os_back.png', 
+      music:'assets/audio/music_ep3.mp3', 
+      dlg: DIALOGS.ep7 
+    },
+    ep8: { 
+      id:'ep8', 
+      title:'Эпизод 8', 
+      bg:'assets/img/smoking.png', 
+      music:'assets/audio/music_ep4.mp3', 
+      dlg: DIALOGS.ep8 
+    }
+  };
+  window.EPORDER = ['ep1','ep2','ep3','ep4','ep5','ep6','ep7','ep8'];
+}
+
+
+// Функция быстрого перехода на эпизод
+window.startEpisode = function(epId){
+  epId = epId || 'ep1';
+  
+  
+  const ep = window.EPCONFIG ? window.EPCONFIG[epId] : null;
+  if(!ep) {
+    console.error('Эпизод не найден:', epId);
+    return;
+  }
+  
+ 
+  CONFIG.episode.id = ep.id;
+  CONFIG.episode.title = ep.title;
+  CONFIG.episode.bg = EPISODE_BACKGROUNDS[epId] || ep.bg;
+  CONFIG.episode.music = EPISODE_MUSIC[epId] || ep.music;
+  CONFIG.dialogue = ep.dlg;
+  
+  
+  if(window.state) state.dialogueIndex = 0;
+  
+  
+  const m = document.getElementById('mainMenu');
+  if(m) {
+    m.hidden = true;
+    document.body.classList.remove('menu-open');
+  }
+  
+  
+  loadScene();
+  renderObjects();
+  buildInventory();
+  playEpisodeMusic(CONFIG.episode.music);
+  showDialogue();
+  showEpisodeTitle();
+  save();
+};
+
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        console.log('🔄 Window resized, updating cache...');
+        cacheSceneDimensions(); 
+        renderObjects();
+    }, 100);
+});
+
+
+function openLeaderboard() {
+  console.log('📊 Открываю таблицу лидеров');
+  
+  const modal = document.getElementById('leaderboardModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    loadLeaderboard(); 
+  }
+}
+
+
+function closeLeaderboard() {
+  console.log('❌ Закрываю таблицу лидеров');
+  
+  const modal = document.getElementById('leaderboardModal');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+}
+
+
+</script>
+
+<!-- Мини-игра взлома сейфа -->
+<div id="safeCrackOverlay" class="minigame-overlay" style="display:none;">
+    <div class="safeCrack-window">
+        <h2>Взлом кодового замка</h2>
+        
+        <div class="combination-container">
+            <!-- Первая цифра -->
+            <div class="disk-column">
+                <button class="disk-arrow disk-up" data-disk="0">▲</button>
+                <div class="digit-display active" id="digit1" data-disk="0">0</div>
+                <button class="disk-arrow disk-down" data-disk="0">▼</button>
+            </div>
+            
+            <!-- Вторая цифра -->
+            <div class="disk-column">
+                <button class="disk-arrow disk-up" data-disk="1">▲</button>
+                <div class="digit-display" id="digit2" data-disk="1">0</div>
+                <button class="disk-arrow disk-down" data-disk="1">▼</button>
+            </div>
+            
+            <!-- Третья цифра -->
+            <div class="disk-column">
+                <button class="disk-arrow disk-up" data-disk="2">▲</button>
+                <div class="digit-display" id="digit3" data-disk="2">0</div>
+                <button class="disk-arrow disk-down" data-disk="2">▼</button>
+            </div>
+        </div>
+        
+        <div class="instruction">
+            💡 <strong>Управление:</strong> Стрелки ▲▼ — изменить цифру | Клик на цифру — выбрать позицию
+        </div>
+        
+        <div class="safeCrack-buttons">
+            <button id="safeCrackSubmit" class="btn-primary">Открыть</button>
+            <button id="safeCrackClose" class="btn-secondary">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Оверлей для переходов между эпизодами -->
+<div id="transitionOverlay" class="transition-overlay"></div>
+
+<!-- Модальное окно таблицы лидеров -->
+<div class="leaderboard-modal" id="leaderboardModal" style="display:none;">
+  <div class="leaderboard-container">
+    <div class="leaderboard-header">
+      <h2>🏆 Таблица лидеров</h2>
+      <button class="close-btn" onclick="closeLeaderboard()">✕</button>
+    </div>
+    <div class="leaderboard-content" id="leaderboardContent">
+      <p style="text-align:center; color:#888;">Загрузка...</p>
+    </div>
+  </div>
+</div>
+
+
+</body>
+</html>
